@@ -1,0 +1,45 @@
+/* QR para que el dueño califique (components/calificacion/ModalQrCalificacion) */
+.modal {
+  max-width: 420px;
+}
+
+.cuerpo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 4px 4px;
+  text-align: center;
+}
+
+.texto {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--color-terciario-texto);
+}
+
+/* El QR siempre sobre blanco para que la cámara lo lea bien, también en modo oscuro */
+.codigo {
+  padding: 12px;
+  border-radius: 14px;
+  background: #ffffff;
+  line-height: 0;
+}
+
+.codigoVencido {
+  opacity: 0.25;
+}
+
+.cuenta {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-primario);
+  font-variant-numeric: tabular-nums;
+}
+
+.error {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-urgencia-critica-texto);
+}

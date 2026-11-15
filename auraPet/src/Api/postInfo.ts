@@ -1,5 +1,5 @@
 // aquí van las acciones que CREAN o CAMBIAN datos en la base (los "POST").
-import type { DatosEstadoUci, HorarioCentroNuevo, DatosHorarioAtencion, DatosReagendarCita, DatosCancelarCitaVeterinario, DatosBloquearHorario, DatosNuevaMascota, DatosNuevoCentro, DatosNuevoDueno, DatosNuevoProfesional, DatosNuevoSuperadmin, DatosEdicionCentro, DatosNuevoAdministrativo, CambioCita, DatosSolicitudCita, CambiosCuenta, NuevoRegistroMedico, CambiosDatosClinicos, DatosSolicitudCentro, NuevaReceta, NuevaDerivacion, DatosContacto, EstadoContacto, DatosNota, DatosPostulacionAdopcion, DatosPublicarAdopcion, DatosAtencionAdopcion, DatosConcretarAdopcion, DatosEditarMiRefugio, DatosPostularRefugio, DatosRefugio, DecisionModeracion, ImagenRefugio, MotivoReporte, RecepcionRefugio, ResultadoAprobarRefugio } from "../interfaces";
+import type { QrCalificacion, DatosEstadoUci, HorarioCentroNuevo, DatosHorarioAtencion, DatosReagendarCita, DatosCancelarCitaVeterinario, DatosBloquearHorario, DatosNuevaMascota, DatosNuevoCentro, DatosNuevoDueno, DatosNuevoProfesional, DatosNuevoSuperadmin, DatosEdicionCentro, DatosNuevoAdministrativo, CambioCita, DatosSolicitudCita, CambiosCuenta, NuevoRegistroMedico, CambiosDatosClinicos, DatosSolicitudCentro, NuevaReceta, NuevaDerivacion, DatosContacto, EstadoContacto, DatosNota, DatosPostulacionAdopcion, DatosPublicarAdopcion, DatosAtencionAdopcion, DatosConcretarAdopcion, DatosEditarMiRefugio, DatosPostularRefugio, DatosRefugio, DecisionModeracion, ImagenRefugio, MotivoReporte, RecepcionRefugio, ResultadoAprobarRefugio } from "../interfaces";
 import { BUCKET_ADOPCIONES, BUCKET_AVATARES, CARPETA_POSTULACIONES, RUTA_NUEVA_PASSWORD } from "../constants";
 import { fechaDesdeEdad } from "../lib/adopcion";
 import { telefonoParaGuardar } from "../lib/refugios";
@@ -865,3 +865,16 @@ export const cambiarTelefonoUrgencias = async (mostrar: boolean) => {
   const { error } = await supabase.rpc("cambiar_telefono_urgencias", { p_mostrar: mostrar });
   if (error) throw new Error(error.message || "No se pudo guardar.");
 };
+
+// =====================================================================
+// CALIFICAR AL VETERINARIO CON QR (migración 58)
+// =====================================================================
+
+// El veterinario genera el QR de una cita ya terminada (vence en 30 minutos)
+export const generarQrCalificacion = async (citaId: number): Promise<QrCalificacion> => {
+  const { data, error } = await supabase.rpc("generar_qr_calificacion", { p_cita_id: citaId });
+  if (error) throw new Error(error.message || "No se pudo generar el código.");
+  const r = data as unknown as { token: string; vence_en: string };
+  return { token: r.token, venceEn: r.vence_en };
+};
+

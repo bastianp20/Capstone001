@@ -1,0 +1,26 @@
+/* Estrellas de solo lectura (components/calificacion/EstrellasFijas) */
+.fijas {
+  display: inline-flex;
+  gap: 1px;
+  color: #f5a623;
+}
+
+/* Etiqueta de calificación en la agenda del veterinario (EtiquetaCalificacion) */
+.etiquetaCalificada,
+.etiquetaSin {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.etiquetaCalificada {
+  background: color-mix(in srgb, #f5a623 18%, transparent);
+  color: #b26a00;
+}
+
+.etiquetaSin {
+  border: 1px dashed var(--color-borde-fuerte);
+  color: var(--color-terciario-texto-muted);
+}

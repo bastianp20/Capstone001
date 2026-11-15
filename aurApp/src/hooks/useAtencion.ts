@@ -37,7 +37,8 @@ export function useAtencion(citaId: number) {
     if (!ok) return;
     await olvidar();
     await recargar();
-    router.back();
+    // En vez de volver, se muestra el QR para que el dueño califique (al cerrarlo vuelve a la agenda)
+    router.replace({ pathname: '/veterinario/qr/[id]', params: { id: cita.id, mascota: cita.mascota } });
   };
 
   const ir = (ruta: 'registro' | 'receta' | 'derivar') => router.push(`/veterinario/atencion/${citaId}/${ruta}`);

@@ -86,6 +86,10 @@ export default function PedirHoraScreen() {
       {p.paso === 2 && (
         <PasoDiaHoraCita
           lugar={p.lugar}
+          infoLugar={p.infoLugar}
+          cargandoHoras={p.cargandoHoras}
+          errorHoras={p.errorHoras}
+          onReintentarHoras={p.recargarHoras}
           opcionesVeterinario={p.opcionesVeterinario}
           veterinario={p.veterinarioSeleccionado}
           onVeterinario={p.elegirVeterinario}

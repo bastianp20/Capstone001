@@ -11,9 +11,10 @@ import { TarjetaFicha } from '@/components/inicio/TarjetaFicha';
 import { TarjetaRecordatorio } from '@/components/inicio/TarjetaRecordatorio';
 import { TarjetaSintomas } from '@/components/inicio/TarjetaSintomas';
 import { EstadoCarga } from '@/components/ui/EstadoCarga';
+import { TarjetaAccion } from '@/components/ui/TarjetaAccion';
 import { TarjetaEntradaUrgencias } from '@/components/urgencias/TarjetaEntradaUrgencias';
 import { EstadoVacio } from '@/components/ui/EstadoVacio';
-import { ALTURA_BARRA_NAVEGACION, TEXTOS_CARGA, TEXTOS_INICIO } from '@/constants/constants';
+import { ALTURA_BARRA_NAVEGACION, TEXTOS_CALIFICACION, TEXTOS_CARGA, TEXTOS_INICIO } from '@/constants/constants';
 import { useInicioScreenStyles } from '@/css/InicioPage';
 import { useBarraEstadoClara } from '@/hooks/useBarraEstadoClara';
 import { useInicio } from '@/hooks/useInicio';
@@ -22,6 +23,7 @@ import { useColores } from '@/context/TemaContext';
 const irAPerfil = () => router.navigate('/perfil');
 const irACitas = () => router.navigate('/citas');
 const agregarMascota = () => router.push('/mascota/nueva');
+const calificarAtencion = () => router.push('/calificar');
 
 export default function InicioScreen() {
   const COLORES = useColores();
@@ -98,6 +100,13 @@ export default function InicioScreen() {
           <HuellasFondo />
           <AvisosCitas />
           {contenido()}
+          <TarjetaAccion
+            icono="estrella"
+            tono="crema"
+            titulo={TEXTOS_CALIFICACION.tarjetaTitulo}
+            detalle={TEXTOS_CALIFICACION.tarjetaDetalle}
+            onPress={calificarAtencion}
+          />
           <TarjetaEntradaUrgencias />
         </View>
       </ScrollView>

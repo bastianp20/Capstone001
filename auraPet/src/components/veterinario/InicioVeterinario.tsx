@@ -5,13 +5,15 @@ import { useConsulta } from "../../hooks/useConsulta";
 import { getInicioVeterinario } from "../../Api/getInfo";
 import { actualizarMiCita } from "../../Api/postInfo";
 import { formatFechaTitulo, saludoSegunHora } from "../../lib/fechas";
-import type { CambioCita, InicioVeterinarioDatos, InicioVeterinarioProps } from "../../interfaces";
+import type { CambioCita, CitaInicioVet, InicioVeterinarioDatos, InicioVeterinarioProps } from "../../interfaces";
 import { Indicador } from "../ui/Indicador";
 import { ProximaCita } from "./ProximaCita";
 import { AgendaHoy } from "./AgendaHoy";
 import { PendientesVeterinario } from "./PendientesVeterinario";
 import { AtencionesMes } from "./AtencionesMes";
 import { ProgresoPerfil } from "./ProgresoPerfil";
+import { ModalQrCalificacion } from "../calificacion/ModalQrCalificacion";
+import { TarjetaMisCalificaciones } from "../calificacion/TarjetaMisCalificaciones";
 
 // Datos vacíos mientras carga o si el veterinario aún no tiene ficha
 const SIN_DATOS: InicioVeterinarioDatos = {
@@ -34,6 +36,8 @@ export const InicioVeterinario = ({ veterinarioId, nombre, onRecetar, onVerPorCo
   );
   const [ocupado, setOcupado] = useState(false);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  // Cita recién terminada (o elegida en la agenda): se muestra su QR para calificar
+  const [qrDe, setQrDe] = useState<{ id: number; mascota: string } | null>(null);
 
   const { citasHoy } = datos;
 
@@ -56,6 +60,11 @@ export const InicioVeterinario = ({ veterinarioId, nombre, onRecetar, onVerPorCo
     try {
       await actualizarMiCita(citaId, cambio);
       setRecarga((n) => n + 1);
+      // Al finalizar la atención aparece el QR para que el dueño califique
+      if (cambio.estado === "completada") {
+        const cita = citasHoy.find((c) => c.id === citaId);
+        setQrDe({ id: citaId, mascota: cita?.mascota ?? "" });
+      }
     } catch (e) {
       setErrorAccion(e instanceof Error ? e.message : "No se pudo actualizar la cita.");
     } finally {
@@ -90,7 +99,8 @@ export const InicioVeterinario = ({ veterinarioId, nombre, onRecetar, onVerPorCo
         {/* Izquierda: todo lo de HOY */}
         <div className={styles.columnaIzquierda}>
           <ProximaCita cita={proxima} ocupado={ocupado} onCambiar={cambiarCita} onRecetar={onRecetar} />
-          <AgendaHoy citas={citasHoy} destacadaId={proxima?.id} />
+          <AgendaHoy citas={citasHoy} destacadaId={proxima?.id}
+            onMostrarQr={(c: CitaInicioVet) => setQrDe({ id: c.id, mascota: c.mascota })} />
         </div>
 
         {/* Derecha: lo que viene más adelante */}
@@ -102,6 +112,10 @@ export const InicioVeterinario = ({ veterinarioId, nombre, onRecetar, onVerPorCo
       </div>
 
       {datos.atencionesPorDia.length > 0 && <AtencionesMes atencionesPorDia={datos.atencionesPorDia} />}
+
+      <TarjetaMisCalificaciones recarga={recarga} />
+
+      {qrDe && <ModalQrCalificacion citaId={qrDe.id} mascota={qrDe.mascota} onCerrar={() => setQrDe(null)} />}
     </div>
   );
 };

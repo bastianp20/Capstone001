@@ -1,0 +1,62 @@
+/* "Día y hora" al pedir cita (components/cita/SelectorHoraCita) */
+.bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.aMano {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.9rem;
+}
+
+.campo input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: 8px;
+  background: var(--color-superficie);
+  color: var(--color-terciario-texto);
+  font: inherit;
+}
+
+.campo input:focus {
+  outline: none;
+  border-color: var(--color-primario);
+}
+
+.ayuda {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-terciario-texto-muted);
+}
+
+.elegida {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-primario);
+}
+
+.error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-urgencia-critica-texto);
+}
+
+@media (max-width: 520px) {
+  .aMano {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,5 +1,6 @@
 import { ICONOS_ESPECIALIDAD, MAX_CHIPS_DESTINO, NOMBRE_MEDICINA_GENERAL, TEXTOS_PEDIR_HORA } from '@/constants/constants';
 import type { CentroParaCita, EspecialidadOpcion, NombreIcono, OpcionDestinoCita, ProfesionalParaCita } from '@/interfaces';
+import { conPromedio } from '@/lib/calificaciones';
 
 // Filtro por especialidades al pedir hora (igual que la web). Sin estado.
 
@@ -39,6 +40,7 @@ export const opcionesCentros = (centros: CentroParaCita[], queCumplen: Profesion
       logo: { nombre: c.nombre, fotoUrl: null },
       personas: profesionales.map((p) => ({ nombre: p.nombre, fotoUrl: p.fotoUrl })),
       chips: chipsDe(profesionales, pedidas),
+      urgencias247: c.urgencias247,
     }));
 
 /** Tarjetas de "Independientes": un veterinario por tarjeta (ya queda elegido). */
@@ -50,8 +52,9 @@ export const opcionesIndependientes = (queCumplen: ProfesionalParaCita[], pedida
       destino: 'independiente' as const,
       veterinarioId: p.veterinarioId,
       titulo: p.nombre,
-      detalle: TEXTOS_PEDIR_HORA.independienteSinCentro,
+      detalle: conPromedio(TEXTOS_PEDIR_HORA.independienteSinCentro, p.calificacionPromedio, p.calificaciones),
       logo: { nombre: p.nombre, fotoUrl: p.fotoUrl },
       personas: [],
       chips: chipsDe([p], pedidas),
+      urgencias247: p.urgencias247,
     }));

@@ -614,6 +614,12 @@ export const TEXTOS_PEDIR_HORA = {
   faltaDiaHora: 'Elige el día y la hora.',
   faltaVeterinarioFiltro: 'Elige al profesional con la especialidad que buscas.',
   conEspecialidad: 'Solo aparecen quienes tienen la especialidad que buscas.',
+  // Horas libres reales (migración 57)
+  cargandoHoras: 'Buscando horas disponibles…',
+  errorHoras: 'No pudimos cargar las horas disponibles.',
+  horasLibresAyuda: 'Estas son sus horas libres. Quedará por confirmar hasta que el veterinario la acepte.',
+  sinHorasLibres: 'No hay horas libres en los próximos días. Prueba con otro profesional o lugar.',
+  sinHorarioPublicado: 'Aquí todavía no hay un horario publicado: elige el día y la hora que prefieras y te confirmarán.',
 } as const;
 
 /** "Cirugía y Cardiología", "Cirugía, Dermatología y Cardiología". */
@@ -2360,4 +2366,69 @@ export const TEXTOS_URGENCIAS = {
   aDomicilio: 'A domicilio',
   sinResultados: 'No encontramos centros con esos filtros.',
   error: 'No pudimos cargar los centros. Si es una urgencia, llama a tu veterinaria de siempre.',
+} as const;
+
+// ─── Calificar al veterinario con QR (migración 58) ────────────────────
+// El veterinario muestra el QR al terminar la atención (vence en 30 minutos) y el dueño
+// lo escanea desde su app. Solo el promedio y la cantidad son públicos; los comentarios los ve el veterinario.
+
+/** Lo que va dentro del QR (igual en la web): el esquema de la app (app.json "scheme") + el código. */
+export const PREFIJO_QR_CALIFICACION = 'aurapp://calificar/';
+export const MAX_ESTRELLAS = 5;
+export const MAX_CARACTERES_COMENTARIO_CALIFICACION = 500;
+export const COLOR_ESTRELLA = '#F5A623';
+/** Días después de la atención en que el dueño todavía puede calificar (igual que la base, migración 58). */
+export const DIAS_PARA_CALIFICAR = 7;
+
+export const TEXTOS_CALIFICACION = {
+  // Veterinario: el QR
+  tituloQr: 'Que te califiquen',
+  instruccionesQr: (mascota: string) =>
+    `Pídele al dueño${mascota ? ` de ${mascota}` : ''} que lo escanee desde su app: Inicio → Calificar atención.`,
+  generandoQr: 'Generando el código…',
+  venceEn: (tiempo: string) => `Vence en ${tiempo}`,
+  vencido: 'El código venció.',
+  generarOtro: 'Generar otro código',
+  listo: 'Listo',
+  mostrarQr: 'QR',
+  porCalificar: 'Por calificar',
+  calificar: 'Calificar',
+  // Dueño: escanear
+  tarjetaTitulo: 'Calificar atención',
+  tarjetaDetalle: 'Escanea el QR que te muestra el veterinario',
+  tituloEscanear: 'Calificar atención',
+  subtituloEscanear: 'Apunta la cámara al QR que te muestra el veterinario.',
+  pidiendoPermiso: 'Pidiendo permiso para la cámara…',
+  sinPermiso: 'Necesitamos la cámara para leer el QR.',
+  darPermiso: 'Permitir cámara',
+  abrirAjustes: 'Abrir ajustes',
+  qrNoValido: 'Este QR no es de AuraPet. Pide al veterinario el código para calificar.',
+  // Dueño: calificar
+  titulo: 'Califica tu atención',
+  pregunta: (veterinario: string) => `¿Cómo te atendió ${veterinario}?`,
+  detalle: (mascota: string, fecha: string, centro: string | null) => `${mascota} · ${fecha}${centro ? ` · ${centro}` : ''}`,
+  estrellasEtiqueta: 'Tu calificación',
+  estrella: (n: number) => (n === 1 ? '1 estrella' : `${n} estrellas`),
+  comentario: 'Comentario (opcional)',
+  comentarioPlaceholder: 'Cuéntale cómo fue la atención. Solo lo verá el veterinario.',
+  enviar: 'Enviar calificación',
+  enviando: 'Enviando…',
+  faltanEstrellas: 'Elige de 1 a 5 estrellas.',
+  errorEnviar: 'No se pudo enviar la calificación.',
+  errorAbrir: 'No pudimos abrir esta calificación.',
+  gracias: '¡Gracias por calificar!',
+  graciasDetalle: 'Tu opinión ayuda a otros dueños a elegir dónde atenderse.',
+  yaCalificada: 'Esta atención ya fue calificada. ¡Gracias!',
+  qrVencido: 'Este código venció. Pide al veterinario que te muestre uno nuevo.',
+  volverInicio: 'Volver al inicio',
+  escanearOtro: 'Escanear otro código',
+  // Promedio y "Mis calificaciones" (veterinario)
+  promedio: (promedio: number, cantidad: number) => `★ ${promedio.toFixed(1).replace('.', ',')} (${cantidad})`,
+  misCalificaciones: 'Mis calificaciones',
+  sinCalificaciones: 'Aún no tienes calificaciones',
+  sinCalificacionesDetalle: 'Al terminar una atención, muestra el QR para que el dueño te califique.',
+  resumen: (cantidad: number) => (cantidad === 1 ? '1 calificación' : `${cantidad} calificaciones`),
+  ultimas: 'Últimos comentarios',
+  sinComentario: 'Sin comentario',
+  error: 'No pudimos cargar tus calificaciones.',
 } as const;

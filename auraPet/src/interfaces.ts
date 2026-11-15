@@ -582,6 +582,7 @@ export interface CitaInicioVet {
   condicionesCronicas: string | null;
   dueno: string;
   telefonoDueno: number | null;
+  calificacion: number | null;        // estrellas que le dio el dueño (migración 58); null = sin calificar
 }
 
 // Pendientes de la columna derecha
@@ -644,6 +645,7 @@ export interface ProximaCitaProps {
 export interface AgendaHoyProps {
   citas: CitaInicioVet[];
   destacadaId?: number;               // la "próxima cita" se resalta
+  onMostrarQr?: (cita: CitaInicioVet) => void; // QR para calificar (citas completadas)
 }
 
 export interface PendientesVeterinarioProps {
@@ -738,11 +740,18 @@ export interface CentroParaCita {
   comuna: string;
   esPrueba: boolean;
   horarios: HorarioCentro[];       // vacío = el centro no registró horarios
+  urgencias247: boolean;           // atiende urgencias las 24 horas (migración 54)
+  tieneUci: boolean;
+  estadoUci: EstadoUciCentro | null; // estado en vivo de la UCI (null = nunca lo informó)
 }
 export interface VeterinarioParaCita {
   id: number;
   nombre: string;
   especialidad: string | null;
+  urgencias247?: boolean;          // sello "Urgencias 24/7" del profesional (migración 57)
+  tieneHorario?: boolean;          // publicó su horario en ese lugar
+  calificacionPromedio?: number | null; // promedio de estrellas (migración 58), null = sin calificaciones
+  calificaciones?: number;         // cuántas calificaciones tiene
 }
 export interface DatosSolicitudCita {
   mascotaId: number;
@@ -3396,6 +3405,10 @@ export interface ProfesionalParaCita {
   centroId: number | null;           // null = atiende de forma independiente
   especialidadIds: number[];
   especialidades: string | null;     // "Cirugía, Dermatología"
+  urgencias247: boolean;             // sello "Urgencias 24/7" (migración 57)
+  tieneHorario: boolean;             // publicó su horario de atención en ese lugar
+  calificacionPromedio: number | null; // promedio de estrellas (migración 58)
+  calificaciones: number;
 }
 
 export interface MisEspecialidades {
@@ -3868,6 +3881,76 @@ export interface GrillaSemanaProps {
 export interface CeldaAgendaProps {
   celda: CeldaAgenda | undefined;
   onElegir: (celda: CeldaAgenda) => void;
+}
+
+// Calificar al veterinario con QR (migración 58)
+export interface QrCalificacion {
+  token: string;
+  venceEn: string;           // ISO: vence a los 30 minutos
+}
+
+export interface CalificacionRecibida {
+  estrellas: number;
+  comentario: string | null;
+  mascota: string;
+  creadaEn: string;
+}
+
+export interface ResumenCalificaciones {
+  promedio: number | null;
+  cantidad: number;
+  ultimas: CalificacionRecibida[];
+}
+
+export interface ModalQrCalificacionProps {
+  citaId: number;
+  mascota: string;
+  onCerrar: () => void;
+}
+
+export interface EstrellasFijasProps {
+  estrellas: number;
+}
+
+export interface EtiquetaCalificacionProps {
+  estrellas: number | null;  // null = sin calificar
+}
+
+export interface TarjetaMisCalificacionesProps {
+  recarga?: number;          // cambia cuando se terminó una atención
+}
+
+// Pedir hora eligiendo entre horas libres (migración 57)
+export interface HorasDisponibles {
+  conHorario: boolean;       // false = nadie publicó horario: el dueño escribe la hora a mano
+  horas: HoraLibre[];
+}
+
+export interface SelectorHorasPorDiaProps {
+  horas: HoraLibre[];
+  elegida: string | null;    // inicio ISO de la elegida
+  onElegir: (hora: HoraLibre) => void;
+  etiqueta: string;
+  deshabilitado?: boolean;
+}
+
+export interface SelectorHoraCitaProps {
+  centroId: number | null;          // null = atención independiente
+  veterinarioId: number | null;     // null = cualquiera del centro
+  pendiente: string | null;         // qué falta elegir antes de ver las horas (null = listo)
+  horariosCentro: HorarioCentro[];  // para la ayuda "Ese día atiende de… a…" en la hora a mano
+  valor: string | null;             // ISO elegido
+  onCambiar: (iso: string | null) => void;
+}
+
+export interface SelloUrgencias247Props {
+  texto?: string;
+}
+
+export interface InfoLugarCitaProps {
+  centro: CentroParaCita | null;
+  veterinario: VeterinarioParaCita | null;
+  ahora: Date;
 }
 
 export interface SelectorHoraLibreProps {

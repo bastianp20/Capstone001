@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import styles from "../css/modal/CrearProfesionalModal.module.css"; // mismo diseño que los otros modales
 import {
-  EMOJI_ESPECIE, ESPECIALIDAD_POR_DEFECTO, PASO_HORA_CITA_SEGUNDOS, SINTOMAS_FRECUENTES, TEXTOS_SOLICITAR_CITA as T,
+  EMOJI_ESPECIE, ESPECIALIDAD_POR_DEFECTO, SINTOMAS_FRECUENTES, TEXTOS_SOLICITAR_CITA as T,
   VALOR_ATENCION_INDEPENDIENTE,
 } from "../constants";
 import { useConsulta } from "../hooks/useConsulta";
@@ -9,15 +9,19 @@ import { getCentrosParaCita } from "../Api/getInfo";
 import { useFiltroEspecialidadesCita } from "../hooks/useFiltroEspecialidadesCita";
 import { FiltroEspecialidades } from "../components/ui/FiltroEspecialidades";
 import { solicitarCita } from "../Api/postInfo";
-import { diaSemanaDeFecha, fechaDentroDe } from "../lib/fechas";
+import { InfoLugarCita } from "../components/cita/InfoLugarCita";
+import { SelectorHoraCita } from "../components/cita/SelectorHoraCita";
+import { textoPromedio } from "../lib/calificaciones";
 import type { SolicitarCitaModalProps } from "../interfaces";
 import { useAuth } from "../Auth/AuthContext";
 
 // Modal "Solicitar cita" del dueño: mascota, dónde (un centro o un veterinario
 // independiente), veterinario (opcional en un centro, obligatorio si es
-// independiente; con su especialidad), fecha y hora, motivo y síntomas. La cita queda "pendiente" hasta que el
+// independiente; con su especialidad), día y hora, motivo y síntomas. La cita queda "pendiente" hasta que el
 // veterinario la confirme. La base revisa horario, hora libre, etc.
-// Arriba, un filtro opcional por especialidades (migración 45).
+// Arriba, un filtro opcional por especialidades (migración 45). El día y la hora se
+// eligen entre las horas libres (o a mano si nadie publicó horario, migración 57),
+// y se ven los sellos de urgencias 24/7 y la UCI del lugar elegido.
 export const ModalSolicitarCita = ({ mascotas, mascotaInicialId, onClose, onCreada }: SolicitarCitaModalProps) => {
   const { usuarioActual } = useAuth();
   const { datos: todosLosCentros = [], cargando: cargandoCentros } = useConsulta(() => getCentrosParaCita(), []);
@@ -35,8 +39,7 @@ export const ModalSolicitarCita = ({ mascotas, mascotaInicialId, onClose, onCrea
   const esIndependiente = destino === VALOR_ATENCION_INDEPENDIENTE;
   const centroId = destino && !esIndependiente ? Number(destino) : null;
   const [veterinarioId, setVeterinarioId] = useState<number | null>(null); // null = sin preferencia
-  const [fecha, setFecha] = useState("");
-  const [hora, setHora] = useState("");
+  const [fechaHora, setFechaHora] = useState<string | null>(null); // ISO de la hora elegida
   const [motivo, setMotivo] = useState("");
   const [sintomas, setSintomas] = useState<string[]>([]);
 
@@ -50,16 +53,10 @@ export const ModalSolicitarCita = ({ mascotas, mascotaInicialId, onClose, onCrea
   const veterinarioElegido = veterinarios.find((v) => v.id === veterinarioId);
 
   const centro = centros.find((c) => c.id === centroId);
+  const exigeVeterinario = esIndependiente || filtro.seleccion.length > 0;
 
-  // Horario del centro para el día elegido, para mostrarlo como ayuda
-  const textoHorario = (() => {
-    if (!centro || !fecha) return null;
-    if (centro.horarios.length === 0) return "Este centro no tiene horarios registrados.";
-    const h = centro.horarios.find((x) => x.diaSemana === diaSemanaDeFecha(fecha));
-    if (!h) return "El centro no atiende ese día.";
-    const colacion = h.inicioColacion ? ` (colación ${h.inicioColacion} a ${h.finColacion})` : "";
-    return `Ese día atiende de ${h.abre} a ${h.cierra}${colacion}.`;
-  })();
+  // Qué falta elegir antes de mostrar las horas (null = ya se pueden ver)
+  const pendienteHoras = !destino ? T.elegirLugarPrimero : exigeVeterinario && veterinarioId === null ? T.elegirVeterinarioPrimero : null;
 
   const alternarSintoma = (s: string) =>
     setSintomas((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
@@ -67,6 +64,12 @@ export const ModalSolicitarCita = ({ mascotas, mascotaInicialId, onClose, onCrea
   const elegirDestino = (valor: string) => {
     setDestino(valor);
     setVeterinarioId(null); // el veterinario elegido podría no atender en el nuevo lugar
+    setFechaHora(null);     // ni la hora estar libre ahí
+  };
+
+  const elegirVeterinario = (id: number | null) => {
+    setVeterinarioId(id);
+    setFechaHora(null);
   };
 
   // Al cambiar el filtro se reinicia lo elegido (podría ya no cumplirlo)
@@ -74,11 +77,12 @@ export const ModalSolicitarCita = ({ mascotas, mascotaInicialId, onClose, onCrea
     filtro.setSeleccion(seleccion);
     setDestino("");
     setVeterinarioId(null);
+    setFechaHora(null);
   };
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
-    if (!mascotaId || !destino || !fecha || !hora || !motivo.trim()) {
+    if (!mascotaId || !destino || !fechaHora || !motivo.trim()) {
       setError(T.faltanDatos);
       return;
     }
@@ -98,8 +102,7 @@ export const ModalSolicitarCita = ({ mascotas, mascotaInicialId, onClose, onCrea
         mascotaId,
         centroId,
         veterinarioId,
-        // Fecha y hora del computador (Chile) -> ISO en UTC para la base
-        fechaHora: new Date(`${fecha}T${hora}:00`).toISOString(),
+        fechaHora,
         motivo,
         sintomas,
       });
@@ -166,7 +169,9 @@ export const ModalSolicitarCita = ({ mascotas, mascotaInicialId, onClose, onCrea
               <select value={destino} onChange={(e) => elegirDestino(e.target.value)}>
                 <option value="">{cargandoCentros ? "Cargando…" : T.elegirCentro}</option>
                 <optgroup label={T.grupoCentros}>
-                  {centros.map((c) => <option key={c.id} value={c.id}>{c.nombre} · {c.comuna}</option>)}
+                  {centros.map((c) => (
+                    <option key={c.id} value={c.id}>{c.nombre} · {c.comuna}{c.urgencias247 ? ` · ${T.urgencias247}` : ""}</option>
+                  ))}
                 </optgroup>
                 {(filtro.seleccion.length === 0 || filtro.hayIndependientes) && (
                   <optgroup label={T.grupoIndependiente}>
@@ -179,15 +184,21 @@ export const ModalSolicitarCita = ({ mascotas, mascotaInicialId, onClose, onCrea
             <label className={styles.campo}>
               Veterinario
               <select value={veterinarioId ?? ""} disabled={!destino}
-                onChange={(e) => setVeterinarioId(e.target.value ? Number(e.target.value) : null)}>
+                onChange={(e) => elegirVeterinario(e.target.value ? Number(e.target.value) : null)}>
                 <option value="">
                   {esIndependiente || filtro.seleccion.length > 0
                     ? (!cargandoVeterinarios && veterinarios.length === 0 ? T.sinIndependientes : T.elegirVeterinario)
                     : T.sinPreferencia}
                 </option>
-                {veterinarios.map((v) => (
-                  <option key={v.id} value={v.id}>{v.nombre} · {v.especialidad ?? ESPECIALIDAD_POR_DEFECTO}</option>
-                ))}
+                {veterinarios.map((v) => {
+                  // "★ 4,8 (23)" si ya tiene calificaciones (migración 58)
+                  const estrellas = textoPromedio(v.calificacionPromedio, v.calificaciones);
+                  return (
+                    <option key={v.id} value={v.id}>
+                      {v.nombre} · {v.especialidad ?? ESPECIALIDAD_POR_DEFECTO}{estrellas ? ` · ${estrellas}` : ""}
+                    </option>
+                  );
+                })}
               </select>
             </label>
 
@@ -199,17 +210,16 @@ export const ModalSolicitarCita = ({ mascotas, mascotaInicialId, onClose, onCrea
             )}
             {esIndependiente && <small className={`${styles.ayuda} ${styles.completo}`}>{T.ayudaIndependiente}</small>}
 
-            <label className={styles.campo}>
-              Fecha
-              <input type="date" min={fechaDentroDe(0)} value={fecha} onChange={(e) => setFecha(e.target.value)} />
-            </label>
+            {/* Sellos del lugar elegido: urgencias 24/7 y estado de la UCI */}
+            <InfoLugarCita centro={centro ?? null} veterinario={veterinarioElegido ?? null} ahora={new Date()} />
 
-            <label className={styles.campo}>
-              Hora
-              <input type="time" step={PASO_HORA_CITA_SEGUNDOS} value={hora} onChange={(e) => setHora(e.target.value)} />
-            </label>
-
-            {textoHorario && <small className={`${styles.ayuda} ${styles.completo}`}>{textoHorario}</small>}
+            <div className={`${styles.campo} ${styles.completo}`}>
+              {T.diaYHora}
+              {/* key: al cambiar de lugar o profesional parte de cero */}
+              <SelectorHoraCita key={`${destino}-${veterinarioId ?? "todos"}`} centroId={centroId}
+                veterinarioId={veterinarioId} pendiente={pendienteHoras} horariosCentro={centro?.horarios ?? []}
+                valor={fechaHora} onCambiar={setFechaHora} />
+            </div>
 
             <label className={`${styles.campo} ${styles.completo}`}>
               Motivo de la consulta

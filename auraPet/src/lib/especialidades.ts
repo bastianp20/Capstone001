@@ -15,4 +15,12 @@ export const cumpleEspecialidades = (p: ProfesionalParaCita, requeridas: number[
 export const veterinariosDe = (lista: ProfesionalParaCita[], centroId: number | null): VeterinarioParaCita[] =>
   lista
     .filter((p) => p.centroId === centroId)
-    .map((p) => ({ id: p.veterinarioId, nombre: p.nombre, especialidad: p.especialidades }));
+    .map((p) => ({
+      id: p.veterinarioId,
+      nombre: p.nombre,
+      especialidad: p.especialidades,
+      urgencias247: p.urgencias247,
+      tieneHorario: p.tieneHorario,
+      calificacionPromedio: p.calificacionPromedio,
+      calificaciones: p.calificaciones,
+    }));

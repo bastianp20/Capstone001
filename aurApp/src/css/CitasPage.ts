@@ -46,6 +46,11 @@ export const useTarjetaCitaStyles = crearEstilos((COLORES, TONOS_TARJETA) => ({
     justifyContent: 'space-between',
     gap: 8,
   },
+  // Estado de la cita y, si corresponde, "Por calificar" (uno bajo el otro, a la derecha)
+  etiquetas: {
+    alignItems: 'flex-end',
+    gap: 4,
+  },
   fechaCompacta: {
     fontFamily: FUENTES.bold,
     fontSize: 14,

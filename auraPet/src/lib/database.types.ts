@@ -289,6 +289,58 @@ export type Database = {
           },
         ]
       }
+      calificaciones: {
+        Row: {
+          cita_id: number
+          comentario: string | null
+          creada_en: string
+          dueno_id: string | null
+          estrellas: number
+          id: number
+          veterinario_id: number
+        }
+        Insert: {
+          cita_id: number
+          comentario?: string | null
+          creada_en?: string
+          dueno_id?: string | null
+          estrellas: number
+          id?: never
+          veterinario_id: number
+        }
+        Update: {
+          cita_id?: number
+          comentario?: string | null
+          creada_en?: string
+          dueno_id?: string | null
+          estrellas?: number
+          id?: never
+          veterinario_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calificaciones_cita_id_fkey"
+            columns: ["cita_id"]
+            isOneToOne: true
+            referencedRelation: "citas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calificaciones_dueno_id_fkey"
+            columns: ["dueno_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calificaciones_veterinario_id_fkey"
+            columns: ["veterinario_id"]
+            isOneToOne: false
+            referencedRelation: "veterinarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       categorias_contacto: {
         Row: {
           pregunta: string
@@ -572,6 +624,35 @@ export type Database = {
             columns: ["veterinario_id"]
             isOneToOne: false
             referencedRelation: "veterinarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      codigos_calificacion: {
+        Row: {
+          cita_id: number
+          creado_en: string
+          token: string
+          vence_en: string
+        }
+        Insert: {
+          cita_id: number
+          creado_en?: string
+          token?: string
+          vence_en: string
+        }
+        Update: {
+          cita_id?: number
+          creado_en?: string
+          token?: string
+          vence_en?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "codigos_calificacion_cita_id_fkey"
+            columns: ["cita_id"]
+            isOneToOne: true
+            referencedRelation: "citas"
             referencedColumns: ["id"]
           },
         ]
@@ -2002,6 +2083,10 @@ export type Database = {
           rol: string
         }[]
       }
+      calificar_atencion: {
+        Args: { p_comentario?: string; p_estrellas: number; p_token: string }
+        Returns: undefined
+      }
       cambiar_aliado_solidario: {
         Args: { p_activo: boolean }
         Returns: undefined
@@ -2050,6 +2135,30 @@ export type Database = {
         }[]
       }
       centro_activo: { Args: { p_centro_id: number }; Returns: boolean }
+      choca_con_otra_cita: {
+        Args: {
+          p_duracion: string
+          p_excluir?: number
+          p_inicio: string
+          p_veterinario_id: number
+        }
+        Returns: boolean
+      }
+      codigo_calificacion: {
+        Args: { p_token: string }
+        Returns: {
+          cita_id: number
+          creado_en: string
+          token: string
+          vence_en: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "codigos_calificacion"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       concretar_adopcion: {
         Args: {
           p_adopcion_id: number
@@ -2097,6 +2206,7 @@ export type Database = {
           id: string
         }[]
       }
+      datos_calificacion: { Args: { p_token: string }; Returns: Json }
       desactivar_centro: {
         Args: { p_centro_id: number; p_motivo: string }
         Returns: number
@@ -2179,6 +2289,10 @@ export type Database = {
         }[]
       }
       detalle_usuario: { Args: { p_perfil_id: string }; Returns: Json }
+      duracion_cita_veterinario: {
+        Args: { p_centro_id: number; p_veterinario_id: number }
+        Returns: string
+      }
       es_admin_de_centro: { Args: { p_centro_id: number }; Returns: boolean }
       es_admin_de_refugio: { Args: { p_refugio_id: number }; Returns: boolean }
       es_cuenta_de_prueba: { Args: never; Returns: boolean }
@@ -2226,6 +2340,7 @@ export type Database = {
         Args: { p_fotos: string[] }
         Returns: boolean
       }
+      generar_qr_calificacion: { Args: { p_cita_id: number }; Returns: Json }
       guardar_especialidades_centro: {
         Args: { p_centro_id: number; p_especialidad_ids: number[] }
         Returns: undefined
@@ -2305,6 +2420,14 @@ export type Database = {
       hora_bloqueada: {
         Args: { p_fecha_hora: string; p_veterinario_id: number }
         Returns: boolean
+      }
+      horas_disponibles: {
+        Args: {
+          p_centro_id: number
+          p_dias?: number
+          p_veterinario_id?: number
+        }
+        Returns: Json
       }
       listar_adopciones: {
         Args: never
@@ -2468,6 +2591,7 @@ export type Database = {
           solidario: boolean
         }[]
       }
+      mis_calificaciones: { Args: never; Returns: Json }
       mis_centros_de_atencion: {
         Args: never
         Returns: {
@@ -2607,10 +2731,14 @@ export type Database = {
         Args: never
         Returns: {
           avatar_url: string
+          calificacion_promedio: number
+          calificaciones: number
           centro_id: number
           especialidad_ids: number[]
           especialidades: string
           nombre: string
+          tiene_horario: boolean
+          urgencias_24_7: boolean
           veterinario_id: number
         }[]
       }

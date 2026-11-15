@@ -54,6 +54,7 @@ import type {
   DatosEstadoUci,
   DatosHorarioAtencion,
   DatosReagendarCita,
+  QrCalificacion,
 } from '@/interfaces';
 import { fechaDesdeEdad } from '@/lib/adopcion';
 import { nulable } from '@/lib/argumentosRpc';
@@ -633,4 +634,24 @@ export const actualizarEstadoUci = async (centroId: number, d: DatosEstadoUci) =
     ...(d.detalle.trim() && { p_detalle: d.detalle.trim() }),
   });
   if (error) throw new Error(error.message || 'No se pudo actualizar el estado de la UCI.');
+};
+
+// ─── Calificar al veterinario con QR (migración 58) ─────────────────────
+
+/** El veterinario genera el QR de una cita ya terminada (vence en 30 minutos; si había uno, lo reemplaza). */
+export const generarQrCalificacion = async (citaId: number): Promise<QrCalificacion> => {
+  const { data, error } = await supabase.rpc('generar_qr_calificacion', { p_cita_id: citaId });
+  if (error) throw new Error(error.message || 'No se pudo generar el código.');
+  const r = data as unknown as { token: string; vence_en: string };
+  return { token: r.token, venceEn: r.vence_en };
+};
+
+/** El dueño califica la atención (la base revisa que la mascota sea suya y que el QR siga vigente). */
+export const calificarAtencion = async (token: string, estrellas: number, comentario: string) => {
+  const { error } = await supabase.rpc('calificar_atencion', {
+    p_token: token,
+    p_estrellas: estrellas,
+    p_comentario: comentario.trim() || undefined,
+  });
+  if (error) throw new Error(error.message || 'No se pudo enviar la calificación.');
 };

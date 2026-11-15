@@ -93,6 +93,10 @@ export interface CitaDueno {
   rechazada: boolean;
   motivoCancelacion: string | null;
   puedeCancelar: boolean;
+  /** Estrellas que le puso el dueño a la atención (migración 58); null = sin calificar. */
+  calificacion: number | null;
+  /** Atendida hace 7 días o menos y sin calificar: se muestra "Por calificar". */
+  porCalificar: boolean;
 }
 
 export interface RegistroMedico {
@@ -171,6 +175,15 @@ export interface CentroParaCita {
   direccion: string;
   esPrueba: boolean;
   horarios: HorarioCentro[];
+  urgencias247: boolean; // atiende urgencias las 24 horas (migración 54)
+  tieneUci: boolean;
+  estadoUci: EstadoUciCentro | null; // estado en vivo de la UCI (null = nunca lo informó)
+}
+
+/** Horas libres para pedir hora (migración 57). conHorario = false → nadie publicó horario ahí. */
+export interface HorasDisponibles {
+  conHorario: boolean;
+  horas: HoraLibre[];
 }
 
 export interface DatosSolicitudCita {
@@ -567,6 +580,8 @@ export type NombreIcono =
   | 'chispas'
   | 'chat'
   | 'flechaArriba'
+  | 'estrella'
+  | 'qr'
   | 'gatoMalvado'
   | 'sol'
   | 'celular';
@@ -871,6 +886,8 @@ export interface AccionesCitaVeterinarioProps {
   onAbrirAtencion: (cita: CitaVeterinario) => void;
   /** Reagendar o cancelar (solo citas confirmadas que aún no pasan). */
   onModificar?: () => void;
+  /** QR para que el dueño califique (citas completadas). */
+  onMostrarQr?: (cita: CitaVeterinario) => void;
 }
 
 export interface TarjetaSiguientePacienteProps {
@@ -1405,6 +1422,10 @@ export interface ProfesionalParaCita {
   especialidadIds: number[];
   especialidades: string | null; // "Cirugía, Dermatología"
   fotoUrl: string | null;
+  urgencias247: boolean; // sello "Urgencias 24/7" (migración 57)
+  tieneHorario: boolean; // publicó su horario de atención en ese lugar
+  calificacionPromedio: number | null; // promedio de estrellas (migración 58), null = sin calificaciones
+  calificaciones: number;
 }
 
 export type ModoDestinoCita = 'centros' | 'independientes';
@@ -1420,6 +1441,7 @@ export interface OpcionDestinoCita {
   logo: PersonaConFoto; // centro → iniciales; independiente → su foto
   personas: PersonaConFoto[]; // los veterinarios del centro que cumplen
   chips: string[];
+  urgencias247: boolean; // el centro (o el independiente) atiende urgencias 24/7
 }
 
 export interface IndicadorPasosProps {
@@ -1486,8 +1508,18 @@ export interface PasoDondeCitaProps {
   onReintentar: () => void;
 }
 
+/** Sellos del lugar elegido al pedir hora: urgencias 24/7 y la UCI del centro. */
+export interface InfoLugarCitaProps {
+  urgencias247: boolean;
+  estadoUci: EstadoUciCentro | null;
+}
+
 export interface PasoDiaHoraCitaProps {
   lugar: string;
+  infoLugar: InfoLugarCitaProps;
+  cargandoHoras: boolean;
+  errorHoras: boolean;
+  onReintentarHoras: () => void;
   opcionesVeterinario: { valor: string; texto: string }[];
   veterinario: string;
   onVeterinario: (valor: string) => void;
@@ -2859,4 +2891,59 @@ export interface ContextoTema {
   esOscuro: boolean;
   colores: Paleta;
   tonos: TonosTarjeta;
+}
+
+// ─── Calificar al veterinario con QR (migración 58) ───
+export interface QrCalificacion {
+  token: string;
+  venceEn: string; // ISO: vence a los 30 minutos
+}
+
+export type EstadoCalificacion = 'pendiente' | 'vencido' | 'calificada';
+
+export interface DatosCalificacion {
+  estado: EstadoCalificacion;
+  veterinario: string;
+  fotoUrl: string | null;
+  mascota: string;
+  fechaHora: string; // ISO de la cita
+  centro: string | null; // null = atención independiente
+}
+
+export interface CalificacionRecibida {
+  estrellas: number;
+  comentario: string | null;
+  mascota: string;
+  creadaEn: string;
+}
+
+export interface ResumenCalificaciones {
+  promedio: number | null;
+  cantidad: number;
+  ultimas: CalificacionRecibida[];
+}
+
+export interface SelectorEstrellasProps {
+  valor: number; // 0 = sin elegir
+  onCambiar: (estrellas: number) => void;
+  deshabilitado?: boolean;
+}
+
+export interface EstrellasFijasProps {
+  estrellas: number;
+  tamano?: number;
+}
+
+export interface CodigoQrCalificacionProps {
+  citaId: number;
+  mascota: string;
+}
+
+export interface EscanerQrProps {
+  /** Cada vez que la cámara lee un QR (puede llegar varias veces seguidas). */
+  onLeido: (texto: string) => void;
+}
+
+export interface FilaCalificacionRecibidaProps {
+  calificacion: CalificacionRecibida;
 }

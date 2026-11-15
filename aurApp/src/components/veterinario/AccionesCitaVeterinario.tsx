@@ -1,9 +1,9 @@
 import { BotonPequeno } from '@/components/ui/BotonPequeno';
-import { TEXTOS_VETERINARIO as T } from '@/constants/constants';
+import { TEXTOS_CALIFICACION, TEXTOS_VETERINARIO as T } from '@/constants/constants';
 import type { AccionesCitaVeterinarioProps } from '@/interfaces';
 
-/** Botones según el estado: pendiente → confirmar/rechazar; confirmada → modificar/iniciar; en curso → abrir la atención. */
-export function AccionesCitaVeterinario({ cita, ocupado, onConfirmar, onRechazar, onIniciar, onAbrirAtencion, onModificar }: AccionesCitaVeterinarioProps) {
+/** Botones según el estado: pendiente → confirmar/rechazar; confirmada → modificar/iniciar; en curso → abrir la atención; completada → QR para calificar. */
+export function AccionesCitaVeterinario({ cita, ocupado, onConfirmar, onRechazar, onIniciar, onAbrirAtencion, onModificar, onMostrarQr }: AccionesCitaVeterinarioProps) {
   switch (cita.estado) {
     case 'pendiente':
       return (
@@ -21,6 +21,8 @@ export function AccionesCitaVeterinario({ cita, ocupado, onConfirmar, onRechazar
       );
     case 'en_curso':
       return <BotonPequeno texto={T.abrirAtencion} icono="ficha" variante="primario" onPress={() => onAbrirAtencion(cita)} />;
+    case 'completada':
+      return onMostrarQr ? <BotonPequeno texto={TEXTOS_CALIFICACION.mostrarQr} icono="qr" onPress={() => onMostrarQr(cita)} /> : null;
     default:
       return null;
   }

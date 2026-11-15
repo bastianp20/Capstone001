@@ -241,3 +241,12 @@ export const useGrillaHorasStyles = crearEstilos((COLORES) => ({
     color: COLORES.blanco,
   },
 }));
+
+// ─── Sellos del lugar elegido (InfoLugarCita) ───
+export const useInfoLugarCitaStyles = crearEstilos(() => ({
+  fila: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+}));

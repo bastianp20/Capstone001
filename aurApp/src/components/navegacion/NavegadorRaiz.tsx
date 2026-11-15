@@ -61,6 +61,9 @@ function Rutas() {
         <Stack.Screen name="pedir-hora" />
         <Stack.Screen name="mascota/nueva" />
         <Stack.Screen name="mascota/[id]" />
+        {/* Calificar al veterinario: escanear el QR, o abrir el enlace aurapp://calificar/<código> */}
+        <Stack.Screen name="calificar/index" />
+        <Stack.Screen name="calificar/[token]" />
       </Stack.Protected>
       <Stack.Protected guard={rol === 'veterinario'}>
         <Stack.Screen name="veterinario" options={{ animation: 'fade' }} />

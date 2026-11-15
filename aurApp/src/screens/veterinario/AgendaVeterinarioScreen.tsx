@@ -62,6 +62,7 @@ export default function AgendaVeterinarioScreen() {
                     onRechazar={a.pedirRechazo}
                     onIniciar={a.iniciar}
                     onAbrirAtencion={a.abrirAtencion}
+                    onMostrarQr={a.mostrarQr}
                     onModificar={citaModificable(c) ? () => router.push({ pathname: '/veterinario/cita/[id]', params: { id: c.id } }) : undefined}
                   />
                 }

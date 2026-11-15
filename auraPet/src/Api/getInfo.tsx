@@ -54,7 +54,7 @@ import type {
   FichaPaciente,
   InicioVeterinarioDatos,
   HistorialDueno,
-  CentroParaCita,
+  CentroParaCita, HorasDisponibles, ResumenCalificaciones,
   VeterinarioParaCita,
   CentroListado,
   SuscripcionListada,
@@ -77,10 +77,12 @@ import { supabase } from "../lib/supabase";
 import type { Database } from "../lib/database.types";
 // Funciones para mostrar las fechas que vienen de la base.
 import { nombreConComuna } from "../lib/centroVeterinario";
+import { horaLibreDesdeIso } from "../lib/horasCita";
+import { nulable } from "../lib/argumentosRpc";
 import { formatEdad, resumirVacunas } from "../lib/fichaPaciente";
 import { edadAdopcion, especieAdopcion, etapaAdopcion, urlFotoAdopcion } from "../lib/adopcion";
 import { calcularEdad, formatFechaEmision, formatHorario, formatFechaCaja, formatFechaCorta, formatFechaHora, formatFechaLarga, formatHora12h, formatHora24, diaDelMesEnChile, fechaDentroDe, rangosDeFecha } from "../lib/fechas";
-import { CARGOS_RESPONSABLE, DIAS_CONTROLES_PROXIMOS, ESTADO_VERIFICACION, ESTILO_ROL, MAX_ITEMS_PENDIENTES, MOTIVO_RECHAZO_SIN_DETALLE, MS_CREADO_YA_APROBADO, URGENCIAS_ALTAS, SEXO_LABEL, MAX_HISTORIAS_ADOPCION, RAZA_SIN_INDICAR, TEXTO_ATENCION_INDEPENDIENTE, TEXTO_SIN_REGISTRAR } from "../constants";
+import { CARGOS_RESPONSABLE, DIAS_CONTROLES_PROXIMOS, ESTADO_VERIFICACION, ESTILO_ROL, MAX_ITEMS_PENDIENTES, MOTIVO_RECHAZO_SIN_DETALLE, MS_CREADO_YA_APROBADO, URGENCIAS_ALTAS, SEXO_LABEL, DIAS_HORAS_LIBRES_CITA, MAX_HISTORIAS_ADOPCION, RAZA_SIN_INDICAR, TEXTO_ATENCION_INDEPENDIENTE, TEXTO_SIN_REGISTRAR } from "../constants";
 
 // Pone la primera letra en mayúscula: "perro" -> "Perro".
 const capitalize = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
@@ -841,7 +843,8 @@ export const getInicioVeterinario = async (veterinarioId: number): Promise<Inici
       .from("citas")
       .select(`
         id, fecha_hora, motivo, sintomas_reportados, estado, urgencia_sugerida, urgencia, mascota_id,
-        mascotas ( nombre, especie, raza, fecha_nacimiento, alergias, condiciones_cronicas, perfiles ( nombre, telefono ) )
+        mascotas ( nombre, especie, raza, fecha_nacimiento, alergias, condiciones_cronicas, perfiles ( nombre, telefono ) ),
+        calificaciones ( estrellas )
       `)
       .eq("veterinario_id", veterinarioId)
       .gte("fecha_hora", inicioHoy.toISOString())
@@ -925,6 +928,7 @@ export const getInicioVeterinario = async (veterinarioId: number): Promise<Inici
       condicionesCronicas: c.mascotas?.condiciones_cronicas ?? null,
       dueno: c.mascotas?.perfiles?.nombre ?? "Dueño desconocido",
       telefonoDueno: c.mascotas?.perfiles?.telefono ?? null,
+      calificacion: c.calificaciones?.estrellas ?? null,
     })),
     porConfirmar: porConfirmar.count ?? 0,
     urgenciasPorConfirmar: (urgencias.data ?? [])
@@ -995,7 +999,8 @@ export const getHistorialDueno = async (): Promise<HistorialDueno> => {
 export const getCentrosParaCita = async (): Promise<CentroParaCita[]> => {
   const { data, error } = await supabase
     .from("centros")
-    .select("id, nombre, comuna, es_prueba, horarios_centro ( dia_semana, abre, cierra, inicio_colacion, fin_colacion )")
+    // Un solo texto (sin concatenar) para que TypeScript deduzca las columnas
+    .select("id, nombre, comuna, es_prueba, tiene_uci, urgencias_24_7, horarios_centro ( dia_semana, abre, cierra, inicio_colacion, fin_colacion ), estado_uci_centros ( centro_id, estado, motivo, detalle, actualizado_en )")
     .eq("estado_verificacion", "aprobado")
     .order("nombre");
   if (error) throw error;
@@ -1011,7 +1016,24 @@ export const getCentrosParaCita = async (): Promise<CentroParaCita[]> => {
       inicioColacion: h.inicio_colacion?.slice(0, 5) ?? null,
       finColacion: h.fin_colacion?.slice(0, 5) ?? null,
     })),
+    urgencias247: c.urgencias_24_7,
+    tieneUci: c.tiene_uci,
+    // Relación uno a uno: llega como objeto (o null si el centro nunca informó su UCI)
+    estadoUci: c.estado_uci_centros ? estadoUciDesdeFila(c.estado_uci_centros) : null,
   }));
+};
+
+// Horas libres para pedir hora (migración 57): de un veterinario, o de cualquiera
+// del centro si veterinarioId es null. conHorario = false → nadie publicó horario.
+export const getHorasDisponibles = async (centroId: number | null, veterinarioId: number | null): Promise<HorasDisponibles> => {
+  const { data, error } = await supabase.rpc("horas_disponibles", {
+    p_centro_id: nulable(centroId),
+    p_veterinario_id: veterinarioId ?? undefined,
+    p_dias: DIAS_HORAS_LIBRES_CITA,
+  });
+  if (error) throw error;
+  const r = data as unknown as { con_horario: boolean; horas: string[] } | null;
+  return { conHorario: r?.con_horario ?? false, horas: (r?.horas ?? []).map(horaLibreDesdeIso) };
 };
 
 // Veterinarios verificados de un centro (función veterinarios_de_centro, migración 13).
@@ -1858,7 +1880,30 @@ export const getProfesionalesParaCita = async (): Promise<ProfesionalParaCita[]>
     centroId: p.centro_id,
     especialidadIds: p.especialidad_ids ?? [],
     especialidades: p.especialidades,
+    urgencias247: p.urgencias_24_7 ?? false,
+    tieneHorario: p.tiene_horario ?? false,
+    calificacionPromedio: p.calificacion_promedio === null ? null : Number(p.calificacion_promedio),
+    calificaciones: p.calificaciones ?? 0,
   }));
+};
+
+// =====================================================================
+// Calificar al veterinario con QR (migración 58)
+// =====================================================================
+
+// Promedio, cantidad y los últimos comentarios del veterinario conectado
+export const getMisCalificaciones = async (): Promise<ResumenCalificaciones> => {
+  const { data, error } = await supabase.rpc("mis_calificaciones");
+  if (error) throw error;
+  const r = data as unknown as {
+    promedio: number | null; cantidad: number;
+    ultimas: { estrellas: number; comentario: string | null; mascota: string; creada_en: string }[];
+  };
+  return {
+    promedio: r.promedio === null ? null : Number(r.promedio),
+    cantidad: r.cantidad ?? 0,
+    ultimas: (r.ultimas ?? []).map((u) => ({ estrellas: u.estrellas, comentario: u.comentario, mascota: u.mascota, creadaEn: u.creada_en })),
+  };
 };
 
 // Las especialidades del veterinario conectado (Configuración)

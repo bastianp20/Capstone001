@@ -35,6 +35,13 @@
         }
       ],
       [
+        "expo-camera",
+        {
+          "cameraPermission": "AuraPet usa la cámara para leer el QR con el que calificas la atención de tu mascota.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "AuraPet usa tus fotos para tu foto de perfil y la de tus mascotas.",

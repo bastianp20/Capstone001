@@ -27,6 +27,10 @@ export function useAccionesCitaVeterinario() {
   /** La atención (registro, receta, derivación y terminar) se hace en su propia pantalla. */
   const abrirAtencion = (cita: CitaVeterinario) => router.push(`/veterinario/atencion/${cita.id}`);
 
+  /** QR para que el dueño califique una cita ya terminada (la base revisa que sea de los últimos 7 días). */
+  const mostrarQr = (cita: CitaVeterinario) =>
+    router.push({ pathname: '/veterinario/qr/[id]', params: { id: cita.id, mascota: cita.mascota } });
+
   const pedirRechazo = (cita: CitaVeterinario) => {
     rechazo.limpiarError();
     setRechazando(cita);
@@ -47,6 +51,7 @@ export function useAccionesCitaVeterinario() {
       if (await cambiarEstado(c, 'en_curso')) abrirAtencion(c);
     },
     abrirAtencion,
+    mostrarQr,
     pedirRechazo,
     confirmarRechazo,
     cerrarRechazo: () => setRechazando(null),

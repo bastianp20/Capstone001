@@ -4,8 +4,11 @@
 //   3. Las filas (snake_case) se pasan al formato de la app (camelCase).
 // Lo que cada persona puede ver lo deciden las reglas RLS de la base (migración 13 para el dueño).
 
-import { ESPECIALIDAD_POR_DEFECTO, RAZA_SIN_INDICAR, TEXTOS_MODERACION } from '@/constants/constants';
+import { DIAS_PARA_AGENDAR, ESPECIALIDAD_POR_DEFECTO, RAZA_SIN_INDICAR, TEXTOS_MODERACION } from '@/constants/constants';
 import type {
+  DatosCalificacion,
+  EstadoCalificacion,
+  ResumenCalificaciones,
   AnimalParaVeterinario,
   AtencionPropia,
   CentroAtencion,
@@ -36,6 +39,7 @@ import type {
   CentroAdministrado,
   CentroDetalle,
   CentroParaCita,
+  HorasDisponibles,
   CitaCentro,
   CitaDueno,
   CitaVeterinario,
@@ -79,6 +83,9 @@ import type {
 import { edadAdopcion, especieAdopcion, etapaAdopcion, urlFotoAdopcion } from '@/lib/adopcion';
 import type { Database } from '@/lib/database.types';
 import { urlFotoPerfil } from '@/lib/fotoPerfil';
+import { horaLibreDesdeIso } from '@/lib/agenda';
+import { nulable } from '@/lib/argumentosRpc';
+import { estaPorCalificar } from '@/lib/calificaciones';
 import { pacientesDesdeCitas } from '@/lib/veterinario';
 import { supabase } from '@/lib/supabase';
 
@@ -141,7 +148,8 @@ export const getCitasDueno = async (duenoId: string): Promise<CitaDueno[]> => {
       `id, mascota_id, centro_id, veterinario_id, fecha_hora, motivo, estado, sintomas_reportados,
        cancelada_por, motivo_cancelacion,
        mascotas!inner ( nombre, dueno_id ),
-       centros ( nombre, direccion, comuna )`,
+       centros ( nombre, direccion, comuna ),
+       calificaciones ( estrellas )`,
     )
     .eq('mascotas.dueno_id', duenoId)
     .order('fecha_hora', { ascending: false });
@@ -150,23 +158,28 @@ export const getCitasDueno = async (duenoId: string): Promise<CitaDueno[]> => {
   const filas = data ?? [];
   const veterinarios = await nombresDeVeterinarios(filas);
 
-  return filas.map((c) => ({
-    id: c.id,
-    mascotaId: c.mascota_id,
-    mascota: c.mascotas?.nombre ?? 'Mascota',
-    fechaHora: c.fecha_hora,
-    motivo: c.motivo,
-    estado: c.estado,
-    sintomas: c.sintomas_reportados ?? [],
-    centroId: c.centro_id,
-    centro: c.centros?.nombre ?? null,
-    direccion: c.centros ? `${c.centros.direccion}, ${c.centros.comuna}` : null,
-    veterinario: c.veterinario_id ? (veterinarios.get(c.veterinario_id) ?? null) : null,
-    // Rechazada = cancelada por alguien que no es el dueño (el veterinario, migración 18)
-    rechazada: c.estado === 'cancelada' && c.cancelada_por !== duenoId,
-    motivoCancelacion: c.motivo_cancelacion,
-    puedeCancelar: c.estado === 'pendiente' || c.estado === 'confirmada',
-  }));
+  return filas.map((c) => {
+    const calificacion = c.calificaciones?.estrellas ?? null;
+    return {
+      id: c.id,
+      mascotaId: c.mascota_id,
+      mascota: c.mascotas?.nombre ?? 'Mascota',
+      fechaHora: c.fecha_hora,
+      motivo: c.motivo,
+      estado: c.estado,
+      sintomas: c.sintomas_reportados ?? [],
+      centroId: c.centro_id,
+      centro: c.centros?.nombre ?? null,
+      direccion: c.centros ? `${c.centros.direccion}, ${c.centros.comuna}` : null,
+      veterinario: c.veterinario_id ? (veterinarios.get(c.veterinario_id) ?? null) : null,
+      // Rechazada = cancelada por alguien que no es el dueño (el veterinario, migración 18)
+      rechazada: c.estado === 'cancelada' && c.cancelada_por !== duenoId,
+      motivoCancelacion: c.motivo_cancelacion,
+      puedeCancelar: c.estado === 'pendiente' || c.estado === 'confirmada',
+      calificacion,
+      porCalificar: estaPorCalificar(c.estado, c.fecha_hora, calificacion),
+    };
+  });
 };
 
 // ─── Historial, recetas y derivaciones ──────────────────────────────────
@@ -245,7 +258,7 @@ export const getDatosDueno = async (duenoId: string): Promise<DatosDueno> => {
 export const getCentrosParaCita = async (): Promise<CentroParaCita[]> => {
   const { data, error } = await supabase
     .from('centros')
-    .select('id, nombre, comuna, direccion, es_prueba, horarios_centro ( dia_semana, abre, cierra, inicio_colacion, fin_colacion )')
+    .select('id, nombre, comuna, direccion, es_prueba, tiene_uci, urgencias_24_7, horarios_centro ( dia_semana, abre, cierra, inicio_colacion, fin_colacion ), estado_uci_centros ( centro_id, estado, motivo, detalle, actualizado_en )')
     .eq('estado_verificacion', 'aprobado')
     .order('nombre');
   if (error) throw error;
@@ -262,7 +275,26 @@ export const getCentrosParaCita = async (): Promise<CentroParaCita[]> => {
       inicioColacion: h.inicio_colacion?.slice(0, 5) ?? null,
       finColacion: h.fin_colacion?.slice(0, 5) ?? null,
     })),
+    urgencias247: c.urgencias_24_7,
+    tieneUci: c.tiene_uci,
+    // Relación uno a uno: llega como objeto (o null si el centro nunca informó su UCI)
+    estadoUci: c.estado_uci_centros ? estadoUciDesdeFila(c.estado_uci_centros) : null,
   }));
+};
+
+/**
+ * Horas libres para pedir hora (migración 57): de un veterinario, o de cualquiera del
+ * centro si veterinarioId es null. conHorario = false → nadie publicó horario ahí.
+ */
+export const getHorasDisponibles = async (centroId: number | null, veterinarioId: number | null): Promise<HorasDisponibles> => {
+  const { data, error } = await supabase.rpc('horas_disponibles', {
+    p_centro_id: nulable(centroId),
+    p_veterinario_id: veterinarioId ?? undefined,
+    p_dias: DIAS_PARA_AGENDAR,
+  });
+  if (error) throw error;
+  const r = data as unknown as { con_horario: boolean; horas: string[] } | null;
+  return { conHorario: r?.con_horario ?? false, horas: (r?.horas ?? []).map(horaLibreDesdeIso) };
 };
 
 // ─── Ficha en PDF ───────────────────────────────────────────────────────
@@ -729,6 +761,10 @@ export const getProfesionalesParaCita = async (): Promise<ProfesionalParaCita[]>
     especialidadIds: p.especialidad_ids ?? [],
     especialidades: p.especialidades,
     fotoUrl: urlFotoPerfil(p.avatar_url),
+    urgencias247: p.urgencias_24_7 ?? false,
+    tieneHorario: p.tiene_horario ?? false,
+    calificacionPromedio: p.calificacion_promedio === null || p.calificacion_promedio === undefined ? null : Number(p.calificacion_promedio),
+    calificaciones: p.calificaciones ?? 0,
   }));
 };
 
@@ -1223,5 +1259,32 @@ export const getUrgencias = async (): Promise<ListaUrgencias> => {
     veterinarios: (l.veterinarios ?? []).map((v) => ({
       id: v.id, nombre: v.nombre, telefono: v.telefono, avatarUrl: v.avatar_url, aDomicilio: v.a_domicilio, comunas: v.comunas ?? [],
     })),
+  };
+};
+
+// ─── Calificar al veterinario con QR (migración 58) ─────────────────────
+
+/** Lo que ve el dueño al escanear el QR. La base revisa que la mascota sea suya (si no, su mensaje llega tal cual). */
+export const getDatosCalificacion = async (token: string): Promise<DatosCalificacion> => {
+  const { data, error } = await supabase.rpc('datos_calificacion', { p_token: token });
+  if (error) throw new Error(error.message || 'No pudimos abrir esta calificación.');
+  const d = data as unknown as {
+    estado: EstadoCalificacion; veterinario: string; avatar_url: string | null; mascota: string; fecha_hora: string; centro: string | null;
+  };
+  return { estado: d.estado, veterinario: d.veterinario, fotoUrl: urlFotoPerfil(d.avatar_url), mascota: d.mascota, fechaHora: d.fecha_hora, centro: d.centro };
+};
+
+/** Promedio, cantidad y los últimos comentarios del veterinario conectado. */
+export const getMisCalificaciones = async (): Promise<ResumenCalificaciones> => {
+  const { data, error } = await supabase.rpc('mis_calificaciones');
+  if (error) throw error;
+  const r = data as unknown as {
+    promedio: number | null; cantidad: number;
+    ultimas: { estrellas: number; comentario: string | null; mascota: string; creada_en: string }[] | null;
+  };
+  return {
+    promedio: r.promedio === null ? null : Number(r.promedio),
+    cantidad: r.cantidad ?? 0,
+    ultimas: (r.ultimas ?? []).map((u) => ({ estrellas: u.estrellas, comentario: u.comentario, mascota: u.mascota, creadaEn: u.creada_en })),
   };
 };

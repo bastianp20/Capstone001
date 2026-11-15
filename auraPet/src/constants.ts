@@ -7,7 +7,7 @@ import type {EstadoCita, UrgenciaCita, EspecieMascota,
   Servicio, MedicamentoReceta, ColumnaMedicamento, AtajoProximoControl, PasoCita, ItemMenuDueno, TipoRegistro,
   OpcionFiltro, FiltroUsuarios, FiltroAsignaciones, FiltroCentros, EstadoVerificacion, RolCuenta, EstadoVacuna, CargoResponsable, DatosSolicitudCentro, ItemConIcono, OpcionChip, PasoWizard, PreguntaRespuesta, TipoSolicitud, ItemMenuSuperAdmin, OpcionCrearSuperAdmin, CuentaUsuario, CentroListado, VeterinarioAsignaciones, FiltroHistorial, RangoCitas, SolicitudHistorial, DatosLaboralesVeterinario, OpcionModoCentro, EstadoSuscripcion, EstadoHistorialSuscripcion, FuncionPlan, PlanId, FiltroSuscripciones, SuscripcionListada, EstadoDerivacion, PestanaDerivaciones, DatosContacto, EstadoContacto, FiltroMensajes, MensajeContacto, OtraFormaContacto, ItemMenuCentroAdmin, EstadoSolicitudEliminacion, ColorNota, DatosNota, OpcionTema, DiaFormulario, TestimonioHome, PasoHome, OpcionesConfirmacion, AnimalAdopcion, OpcionAdopcion, TamanoAdopcion, EtapaAdopcion, SexoAdopcion, FiltroEspecieAdopcion, FiltrosExtraAdopcion, EspecieAdopcion, FotoMosaico, FiltroPublicaciones, EstadoPublicacion, HitoCaminoCasa, TipoActividadPublicacion, EstadoGeneralAtencion, ProcedimientoAtencion, PestanaSolidaria, DatosAtencionAdopcion, FiltrosSolidaria, RecepcionRefugio, FiltrosRefugios, RasgoAdopcion, RasgosAdopcion, PasoFormulario, CampoPostulacionAdopcion, CampoPublicarAdopcion, DatosPostulacionAdopcion, DatosPublicarAdopcion, ViviendaAdopcion, TenenciaAdopcion, EstadoBotonAdoptar} from '../src/interfaces'; 
 import {
-  Menu, Search, Bell, User, UserCircle, Megaphone, Inbox, UserX, StickyNote, Pin, PinOff, Download, Sun, Moon, Monitor, LogOut, Settings, Calendar, Filter, ChevronDown, ChevronRight, X, Plus, MoreVertical, Home,
+  Star, QrCode, Menu, Search, Bell, User, UserCircle, Megaphone, Inbox, UserX, StickyNote, Pin, PinOff, Download, Sun, Moon, Monitor, LogOut, Settings, Calendar, Filter, ChevronDown, ChevronRight, X, Plus, MoreVertical, Home,
   PawPrint, Heart, CalendarPlus, History, FileText,Stethoscope, Syringe, ClipboardList, ClipboardPlus, Share2, Microscope, Activity,
   Building2, Clock, MapPin, Phone, Users, ShieldCheck, Building, Settings2, AlertTriangle, AlertCircle, Info, Brain, ListOrdered,
   CheckCircle2, XCircle, Clock3, Loader2, Dog, Cat, ShieldPlus, Scissors, Trash2, ChevronLeft, Pencil, Scale, CalendarCheck, Send, SearchCheck, BadgeCheck, Check, ArrowRight, ArrowLeft, LayoutDashboard, ClipboardCheck, CalendarDays, Link2, CreditCard, Sparkles, Lock, Camera, HeartHandshake, HandHeart, Smile, HeartPulse, Eye as IconoOjo, Syringe as IconoJeringa, Bug, Scissors as IconoTijeras, ScanSearch,
@@ -145,6 +145,8 @@ export const Iconos = {
 
   // esto es para el sistema de ia y su agrupación por urgencia
   urgenciaAlta: AlertTriangle,
+  estrella: Star,
+  qr: QrCode,
   urgenciaMedia: AlertCircle,
   urgenciaBaja: Info,
   ia: Brain,
@@ -1431,6 +1433,55 @@ export const TEXTOS_SOLICITAR_CITA = {
   faltaVeterinario: "Elige el veterinario independiente que te atenderá.",
   faltaVeterinarioFiltro: "Elige al profesional que te atenderá (tiene las especialidades que marcaste).",
   enviadaA: (destino: string) => `Tu solicitud fue enviada a ${destino}.`,
+  // Día y hora (migración 57)
+  diaYHora: "Día y hora",
+  elegirLugarPrimero: "Elige dónde atenderte para ver las horas disponibles.",
+  elegirVeterinarioPrimero: "Elige al profesional para ver sus horas disponibles.",
+  cargandoHoras: "Buscando horas disponibles…",
+  errorHoras: "No pudimos cargar las horas disponibles. Inténtalo de nuevo.",
+  horasLibres: "Horas disponibles",
+  sinHorasLibres: (dias: number) => `No hay horas libres en los próximos ${dias} días. Prueba con otro profesional o centro.`,
+  sinHorarioPublicado: "Aquí todavía no hay un horario publicado: escribe el día y la hora que prefieras y te confirmarán.",
+  fecha: "Fecha",
+  hora: "Hora",
+  centroSinHorario: "Este centro no tiene horarios registrados.",
+  centroNoAtiende: "El centro no atiende ese día.",
+  horarioDelDia: (texto: string) => `Horario del centro ese día: ${texto}.`,
+  horaElegida: (texto: string) => `Elegiste: ${texto}`,
+  urgencias247: "Urgencias 24/7",
+};
+
+// Cuántos días hacia adelante se muestran horas libres al pedir hora
+export const DIAS_HORAS_LIBRES_CITA = 14;
+
+// =====================================================================
+// CALIFICAR AL VETERINARIO CON QR (migración 58)
+// =====================================================================
+// Lo que va dentro del QR: el esquema de la app (aurApp, app.json "scheme") + el código.
+// El dueño lo escanea desde la app (Inicio → Calificar atención).
+export const PREFIJO_QR_CALIFICACION = "aurapp://calificar/";
+export const MAX_ESTRELLAS = 5;
+
+export const TEXTOS_CALIFICACION = {
+  // QR del veterinario
+  tituloQr: "Que te califiquen",
+  instruccionesQr: (mascota: string) => `Pídele al dueño de ${mascota} que lo escanee desde la app AuraPet: Inicio → Calificar atención.`,
+  generandoQr: "Generando el código…",
+  venceEn: (tiempo: string) => `Vence en ${tiempo}`,
+  vencido: "El código venció.",
+  generarOtro: "Generar otro código",
+  cerrar: "Cerrar",
+  mostrarQr: "QR para calificar",
+  calificada: (estrellas: number) => `Calificada ★${estrellas}`,
+  sinCalificar: "Sin calificar",
+  estrella: (n: number) => (n === 1 ? "1 estrella" : `${n} estrellas`),
+  // Promedio
+  promedio: (promedio: number, cantidad: number) => `★ ${promedio.toLocaleString("es-CL", { minimumFractionDigits: 1 })} (${cantidad})`,
+  // Mis calificaciones (veterinario)
+  misCalificaciones: "Mis calificaciones",
+  sinCalificaciones: "Aún no tienes calificaciones. Al terminar una atención, muestra el QR para que el dueño te califique.",
+  resumen: (cantidad: number) => (cantidad === 1 ? "1 calificación" : `${cantidad} calificaciones`),
+  sinComentario: "Sin comentario",
 };
 
 // =====================================================================

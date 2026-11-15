@@ -96,6 +96,7 @@ export default function HoyScreen() {
                     onRechazar={a.pedirRechazo}
                     onIniciar={a.iniciar}
                     onAbrirAtencion={a.abrirAtencion}
+                    onMostrarQr={a.mostrarQr}
                   />
                 }
               />

@@ -6,6 +6,7 @@ import {
   ETIQUETAS_ESTADO_CITA,
   MOTIVO_RECHAZO_SIN_DETALLE,
   TEXTO_ATENCION_INDEPENDIENTE,
+  TEXTOS_CALIFICACION,
   TEXTOS_CITAS,
 } from '@/constants/constants';
 import { useTarjetaCitaStyles } from '@/css/CitasPage';
@@ -24,7 +25,10 @@ export function TarjetaCita({ cita, fotoMascota, variante, cancelando, onCancela
   const lugar = [cita.veterinario ?? TEXTOS_CITAS.sinVeterinario, cita.centro ?? TEXTO_ATENCION_INDEPENDIENTE].join(' · ');
 
   const estado = (
-    <Etiqueta texto={ETIQUETAS_ESTADO_CITA[cita.estado]} colorFondo={colorEstado.fondo} colorTexto={colorEstado.texto} conPunto />
+    <View style={styles.etiquetas}>
+      <Etiqueta texto={ETIQUETAS_ESTADO_CITA[cita.estado]} colorFondo={colorEstado.fondo} colorTexto={colorEstado.texto} conPunto />
+      {cita.porCalificar && <Etiqueta texto={TEXTOS_CALIFICACION.porCalificar} colorFondo={COLORES.aviso} colorTexto={COLORES.avisoTexto} />}
+    </View>
   );
 
   return (
@@ -65,7 +69,7 @@ export function TarjetaCita({ cita, fotoMascota, variante, cancelando, onCancela
         </View>
       </View>
 
-      {(cita.puedeCancelar || (detallada && cita.direccion)) && (
+      {(cita.puedeCancelar || cita.porCalificar || (detallada && cita.direccion)) && (
         <View style={styles.pie}>
           <AccionesCita cita={cita} cancelando={cancelando} onCancelar={onCancelar} />
         </View>
