@@ -1,71 +1,75 @@
 import type {
-  EstadoUci,
-  MotivoUci,
-  MotivoCambioHora,
   AccionCambioCita,
-  PasoPerfilCentro,
-  PasoPerfilVeterinario,
-  EstadoGeneralAtencion,
-  PestanaSolidaria,
-  ProcedimientoFicha,
-  RolCuenta,
-  EstiloItemHistorial,
-  TipoItemHistorial,
+  CanalReceta,
+  DatosDerivacionAtencion,
+  DatosEdicionCentro,
   DatosMascota,
+  DatosPostulacionAdopcion,
+  DatosPublicarAdopcion,
+  DatosRecetaAtencion,
+  DecisionModeracion,
+  EspecieAdopcion,
   EspecieMascota,
+  EstadoBotonAdoptar,
+  EstadoCasoModeracion,
   EstadoCita,
   EstadoDerivacion,
-  FiltroCitas,
-  DatosEdicionCentro,
+  EstadoGeneralAtencion,
+  EstadoPostulacion,
+  EstadoPublicacion,
+  EstadoSolicitudEliminacion,
   EstadoSuscripcion,
+  EstadoUci,
+  EstiloItemHistorial,
+  EtapaAdopcion,
   FiltroAgendaCentro,
   FiltroAgendaVeterinario,
   FiltroAprobaciones,
-  FiltroMensajes,
+  FiltroCitas,
   FiltroDerivaciones,
-  FiltroHistorial,
-  FiltroPacientes,
-  TipoSolicitud,
-  EstadoSolicitudEliminacion,
-  FormularioLogin,
-  OpcionPildora,
-  PestanaNavegacion,
-  PosicionDecorativa,
-  SexoMascota,
-  TipoRegistro,
-  TonoTarjeta,
-  OpcionApariencia,
-  ItemConIcono,
-  ModoDestinoCita,
-  NombreIcono,
-  CanalReceta,
-  DatosDerivacionAtencion,
-  DatosRecetaAtencion,
-  TipoDestinoDerivacion,
-  DatosPostulacionAdopcion,
-  DatosPublicarAdopcion,
-  DecisionModeracion,
-  EstadoCasoModeracion,
-  EspecieAdopcion,
-  EtapaAdopcion,
-  EstadoBotonAdoptar,
-  EstadoPostulacion,
-  EstadoPublicacion,
   FiltroEspecieAdopcion,
+  FiltroHistorial,
+  FiltroMensajes,
+  FiltroPacientes,
   FiltroPublicaciones,
   FiltroRefugios,
   FiltrosAdopcion,
+  FormularioLogin,
   HitoCaminoCasa,
+  ItemConIcono,
+  LaminaTutorial,
+  ModoDestinoCita,
+  MotivoCambioHora,
+  MotivoUci,
+  NombreIcono,
+  OpcionApariencia,
   OpcionConIcono,
   OpcionMotivoReporte,
+  OpcionPildora,
+  OpcionSelectorTutorial,
+  PasoPerfilCentro,
+  PasoPerfilVeterinario,
+  PestanaNavegacion,
+  PestanaSolidaria,
+  PosicionDecorativa,
+  ProcedimientoFicha,
   RasgoAdopcion,
   RasgosAdopcion,
   RecepcionRefugio,
+  RolCuenta,
   SexoAdopcion,
+  SexoMascota,
   TamanoAdopcion,
   TenenciaAdopcion,
-  ViviendaAdopcion,
+  TipoDestinoDerivacion,
+  TipoItemHistorial,
+  TipoRegistro,
+  TipoSolicitud,
+  TipoTutorial,
+  TonoTarjeta,
+  TonoTutorial,
   VistaAdopta,
+  ViviendaAdopcion,
 } from '@/interfaces';
 
 // ─── Paletas AuraPet (app móvil): claro y oscuro ───────────────────────
@@ -365,6 +369,8 @@ export const TEXTOS_LOGIN = {
     ingresa: 'Inicia sesión',
     centro: '¿Eres un centro veterinario?',
     solicita: 'Solicita unirte',
+    tutorial: '¿Cómo funciona AuraPet?',
+    verTutorial: 'Ver tutorial',
   },
   validacion: {
     faltanDatos: 'Completa todos los campos obligatorios.',
@@ -2432,3 +2438,313 @@ export const TEXTOS_CALIFICACION = {
   sinComentario: 'Sin comentario',
   error: 'No pudimos cargar tus calificaciones.',
 } as const;
+
+// ─── Tutorial (carrusel al abrir la app) ────────────────────────────────
+// Se muestra una vez por apertura hasta que se marque "No volver a mostrar"; en Perfil se vuelve a activar.
+// Sin sesión se elige qué tutorial ver; con sesión se abre el del rol.
+
+/** Prefijo de lo que se guarda en el teléfono: aurapet:tutorial-oculto:<inicio|dueno|veterinario|centro>. */
+export const CLAVE_TUTORIAL_OCULTO = 'aurapet:tutorial-oculto';
+
+/** Degradado de fondo de cada tono (claro y oscuro). */
+export const DEGRADADOS_TUTORIAL = {
+  claro: {
+    menta: ['#E9F8F4', '#9FDCCF'],
+    lavanda: ['#F3F0FE', '#C7BCF4'],
+    durazno: ['#FFF3EB', '#FFC2A1'],
+    crema: ['#FFF9E8', '#FFDB94'],
+  },
+  oscuro: {
+    menta: ['#0F1419', '#145047'],
+    lavanda: ['#0F1419', '#30285A'],
+    durazno: ['#0F1419', '#552E1D'],
+    crema: ['#0F1419', '#4D3F14'],
+  },
+} as const satisfies Record<'claro' | 'oscuro', Record<TonoTutorial, readonly [string, string]>>;
+
+/** Color del ícono grande de cada escena (hasta que lleguen las ilustraciones 3D). */
+export const COLOR_ICONO_TUTORIAL = {
+  menta: '#0F8F80',
+  lavanda: '#6F5BD6',
+  durazno: '#E2672F',
+  crema: '#C08A00',
+} as const satisfies Record<TonoTutorial, string>;
+
+export const TEXTOS_TUTORIAL = {
+  saltar: 'Saltar',
+  siguiente: 'Siguiente',
+  empezar: 'Empezar',
+  noVolver: 'No volver a mostrar',
+  elegirTitulo: '¿Cómo usarás AuraPet?',
+  elegirSubtitulo: 'Elige y te mostramos lo principal',
+  ahoraNo: 'Ahora no',
+  lamina: (n: number, total: number) => `Lámina ${n} de ${total}`,
+  // Perfil
+  mostrarAlAbrir: 'Mostrar tutorial al abrir',
+  verAhora: 'Ver tutorial ahora',
+} as const;
+
+export const OPCIONES_SELECTOR_TUTORIAL: readonly OpcionSelectorTutorial[] = [
+  {
+    tipo: 'dueno',
+    titulo: 'Tengo mascotas',
+    texto: 'Pide horas, revisa su ficha y encuentra urgencias',
+    icono: 'huella',
+    imagen: require('@/assets/images/imagenes tutorial/selector tutorial/selector_dueno.png'),
+    tono: 'menta',
+  },
+  {
+    tipo: 'veterinario',
+    titulo: 'Soy veterinario/a',
+    texto: 'Agenda y atenciones en el celular',
+    icono: 'estetoscopio',
+    imagen: require('@/assets/images/imagenes tutorial/selector tutorial/selector_veterinario.png'),
+    tono: 'lavanda',
+  },
+  {
+    tipo: 'centro',
+    titulo: 'Tengo un centro',
+    texto: 'Equipo, horario y la UCI',
+    icono: 'centro',
+    imagen: require('@/assets/images/imagenes tutorial/selector tutorial/selector_centro.png'),
+    tono: 'durazno',
+  },
+];
+
+const TAMANO_VETERINARIO = { ancho: 704, alto: 1520 } as const;
+const TAMANO_DUENO = { ancho: 1024, alto: 1024 } as const;
+
+/** Ilustraciones 3D del tutorial del veterinario (franja sin la barra, el título ni el botón dibujados). */
+const ILUSTRACIONES_VETERINARIO = {
+  horario: { fuente: require('@/assets/images/imagenes tutorial/veterinario tutorial/veterinario_1.png'), tamano: TAMANO_VETERINARIO, traeTarjetas: true, arriba: 230, alto: 860 },
+  dia: { fuente: require('@/assets/images/imagenes tutorial/veterinario tutorial/veterinario_2.png'), tamano: TAMANO_VETERINARIO, traeTarjetas: true, arriba: 190, alto: 860 },
+  atencion: { fuente: require('@/assets/images/imagenes tutorial/veterinario tutorial/veterinario_3.png'), tamano: TAMANO_VETERINARIO, traeTarjetas: true, arriba: 230, alto: 860 },
+  calificaciones: { fuente: require('@/assets/images/imagenes tutorial/veterinario tutorial/veterinario_4.png'), tamano: TAMANO_VETERINARIO, traeTarjetas: true, arriba: 230, alto: 860 },
+  solidaria: { fuente: require('@/assets/images/imagenes tutorial/veterinario tutorial/veterinario_5.png'), tamano: TAMANO_VETERINARIO, traeTarjetas: true, arriba: 175, alto: 860 },
+} as const;
+
+/** Ilustraciones del dueño y del centro: solo la escena (cuadrada, sin textos); las tarjetas de la app van encima. */
+const ILUSTRACION_DUENO = { tamano: TAMANO_DUENO, arriba: 0, alto: TAMANO_DUENO.alto, traeTarjetas: false } as const;
+const ILUSTRACIONES_DUENO = {
+  ficha: { fuente: require('@/assets/images/imagenes tutorial/dueno tutorial/dueno_1.png'), ...ILUSTRACION_DUENO },
+  pedirHora: { fuente: require('@/assets/images/imagenes tutorial/dueno tutorial/dueno_2.png'), ...ILUSTRACION_DUENO },
+  historial: { fuente: require('@/assets/images/imagenes tutorial/dueno tutorial/dueno_3.png'), ...ILUSTRACION_DUENO },
+  urgencias: { fuente: require('@/assets/images/imagenes tutorial/dueno tutorial/dueno_4.png'), ...ILUSTRACION_DUENO },
+  calificar: { fuente: require('@/assets/images/imagenes tutorial/dueno tutorial/dueno_5.png'), ...ILUSTRACION_DUENO },
+  adopta: { fuente: require('@/assets/images/imagenes tutorial/dueno tutorial/dueno_6.png'), ...ILUSTRACION_DUENO },
+};
+
+const ILUSTRACIONES_CENTRO = {
+  perfil: { fuente: require('@/assets/images/imagenes tutorial/centro tutorial/centro_1.png'), ...ILUSTRACION_DUENO },
+  horario: { fuente: require('@/assets/images/imagenes tutorial/centro tutorial/centro_2.png'), ...ILUSTRACION_DUENO },
+  uci: { fuente: require('@/assets/images/imagenes tutorial/centro tutorial/centro_3.png'), ...ILUSTRACION_DUENO },
+  equipo: { fuente: require('@/assets/images/imagenes tutorial/centro tutorial/centro_4.png'), ...ILUSTRACION_DUENO },
+};
+
+export const TUTORIALES: Record<TipoTutorial, readonly LaminaTutorial[]> = {
+  dueno: [
+    {
+      clave: 'ficha',
+      titulo: 'Su ficha, *siempre a mano*.',
+      texto: 'Agrega a tu mascota con su foto, raza y alergias. Todo queda en un solo lugar.',
+      tono: 'menta',
+      escena: {
+        icono: 'perro',
+        ilustracion: ILUSTRACIONES_DUENO.ficha,
+        tarjetas: [
+          { tipo: 'texto', posicion: 'arribaDerecha', titulo: 'Tavo · Golden · 2 años', icono: 'huella' },
+          { tipo: 'texto', posicion: 'centroIzquierda', titulo: 'Alergias', detalle: 'Maní', icono: 'alerta' },
+          { tipo: 'progreso', posicion: 'abajo', titulo: 'Ficha completa', valor: 0.8 },
+        ],
+      },
+    },
+    {
+      clave: 'pedirHora',
+      titulo: 'Pide hora en *segundos*.',
+      texto: 'Elige el centro y una de las horas libres de tu veterinario. Él la confirma.',
+      tono: 'lavanda',
+      escena: {
+        icono: 'calendarioMas',
+        ilustracion: ILUSTRACIONES_DUENO.pedirHora,
+        tarjetas: [
+          { tipo: 'texto', posicion: 'arribaIzquierda', titulo: 'Dr. Pérez', detalle: '★ 4,8 (23)', icono: 'estetoscopio' },
+          { tipo: 'chips', posicion: 'abajo', chips: ['09:00', '09:30', '11:00'], elegido: 1 },
+        ],
+      },
+    },
+    {
+      clave: 'historial',
+      titulo: 'Todo su *historial*.',
+      texto: 'Atenciones, recetas, vacunas y próximos controles, siempre al día.',
+      tono: 'crema',
+      escena: {
+        icono: 'historial',
+        ilustracion: ILUSTRACIONES_DUENO.historial,
+        tarjetas: [
+          { tipo: 'texto', posicion: 'arribaDerecha', titulo: 'Vacuna antirrábica', detalle: 'Al día', icono: 'jeringa' },
+          { tipo: 'texto', posicion: 'abajo', titulo: 'Receta', detalle: 'Control el 20 nov', icono: 'pastilla' },
+        ],
+      },
+    },
+    {
+      clave: 'urgencias',
+      titulo: '¿Una *urgencia*?',
+      texto: 'Mira quién atiende ahora y si hay cupo en la UCI. Llama con un toque.',
+      tono: 'durazno',
+      escena: {
+        icono: 'gato',
+        ilustracion: ILUSTRACIONES_DUENO.urgencias,
+        tarjetas: [
+          { tipo: 'accion', posicion: 'abajo', titulo: 'Clínica Huellas', detalle: 'Abierto 24/7 · UCI disponible', boton: 'Llamar' },
+        ],
+      },
+    },
+    {
+      clave: 'calificar',
+      titulo: 'Califica la *atención*.',
+      texto: 'Al terminar, escanea el QR que te muestra el veterinario y déjale tus estrellas.',
+      tono: 'menta',
+      escena: {
+        icono: 'estrella',
+        ilustracion: ILUSTRACIONES_DUENO.calificar,
+        tarjetas: [
+          { tipo: 'qr', posicion: 'arribaDerecha', detalle: 'Vence en 29:59' },
+          { tipo: 'estrellas', posicion: 'abajo', valor: 4 },
+        ],
+      },
+    },
+    {
+      clave: 'adopta',
+      titulo: 'Adopta y *cambia dos vidas*.',
+      texto: 'Conoce animales de refugios, revisados por veterinarios, y postula desde la app.',
+      tono: 'lavanda',
+      escena: {
+        icono: 'corazon',
+        ilustracion: ILUSTRACIONES_DUENO.adopta,
+        tarjetas: [
+          { tipo: 'texto', posicion: 'arribaIzquierda', titulo: 'Luna · 2 años', detalle: 'Revisado por veterinario', icono: 'escudo' },
+          { tipo: 'accion', posicion: 'abajo', titulo: 'Refugio Patitas', detalle: 'La adopción es gratuita', boton: 'Quiero adoptarla' },
+        ],
+      },
+    },
+  ],
+  veterinario: [
+    {
+      clave: 'horario',
+      titulo: 'Publica tu *horario*.',
+      texto: 'Los dueños verán solo tus horas libres al pedir una cita.',
+      tono: 'menta',
+      escena: {
+        icono: 'reloj',
+        ilustracion: ILUSTRACIONES_VETERINARIO.horario,
+        tarjetas: [
+          { tipo: 'texto', posicion: 'arribaIzquierda', titulo: 'Lun a Vie', detalle: '09:00 – 13:00', icono: 'citas' },
+          { tipo: 'chips', posicion: 'abajo', chips: ['15', '30', '45 min'], elegido: 1 },
+        ],
+      },
+    },
+    {
+      clave: 'dia',
+      titulo: 'Tu día *de un vistazo*.',
+      texto: 'Confirma, inicia y modifica tus citas desde Hoy y Agenda.',
+      tono: 'lavanda',
+      escena: {
+        icono: 'hoy',
+        ilustracion: ILUSTRACIONES_VETERINARIO.dia,
+        tarjetas: [
+          { tipo: 'accion', posicion: 'arribaDerecha', titulo: 'Luna · 10:30', detalle: 'Control anual', boton: 'Confirmar' },
+          { tipo: 'accion', posicion: 'abajo', titulo: 'Max · 11:00', detalle: 'Vómitos', boton: 'Iniciar' },
+        ],
+      },
+    },
+    {
+      clave: 'atencion',
+      titulo: 'Atiende *desde el celular*.',
+      texto: 'Registra la atención, haz la receta o deriva al paciente sin soltar el teléfono.',
+      tono: 'crema',
+      escena: {
+        icono: 'ficha',
+        ilustracion: ILUSTRACIONES_VETERINARIO.atencion,
+        tarjetas: [
+          { tipo: 'texto', posicion: 'arribaIzquierda', titulo: 'Registrar atención', icono: 'ficha' },
+          { tipo: 'texto', posicion: 'centroDerecha', titulo: 'Receta', detalle: '2 medicamentos', icono: 'pastilla' },
+          { tipo: 'texto', posicion: 'abajo', titulo: 'Derivar', detalle: 'A un especialista', icono: 'derivacion' },
+        ],
+      },
+    },
+    {
+      clave: 'calificaciones',
+      titulo: 'Que te *califiquen*.',
+      texto: 'Al terminar, muestra el QR. Revisa tu promedio en Mis calificaciones.',
+      tono: 'durazno',
+      escena: {
+        icono: 'qr',
+        ilustracion: ILUSTRACIONES_VETERINARIO.calificaciones,
+        tarjetas: [
+          { tipo: 'qr', posicion: 'arribaIzquierda', detalle: 'Vence en 29:59' },
+          { tipo: 'estrellas', posicion: 'abajo', valor: 5, detalle: '★ 4,8 (23)' },
+        ],
+      },
+    },
+    {
+      clave: 'solidaria',
+      titulo: 'Adopción *solidaria*.',
+      texto: 'Hazte aliado y ayuda a los animales de refugios que buscan hogar.',
+      tono: 'menta',
+      escena: {
+        icono: 'corazon',
+        ilustracion: ILUSTRACIONES_VETERINARIO.solidaria,
+        tarjetas: [{ tipo: 'texto', posicion: 'abajo', titulo: 'Aliado solidario', detalle: '3 animales esperan atención', icono: 'huella' }],
+      },
+    },
+  ],
+  centro: [
+    {
+      clave: 'perfil',
+      titulo: 'Tu centro, *completo*.',
+      texto: 'Completa los datos del centro para que los dueños te encuentren.',
+      tono: 'menta',
+      escena: {
+        icono: 'centro',
+        ilustracion: ILUSTRACIONES_CENTRO.perfil,
+        tarjetas: [{ tipo: 'progreso', posicion: 'abajo', titulo: 'Perfil del centro', valor: 0.8 }],
+      },
+    },
+    {
+      clave: 'horario',
+      titulo: 'Horario y *especialidades*.',
+      texto: 'Publica cuándo atienden y en qué se especializan.',
+      tono: 'lavanda',
+      escena: {
+        icono: 'reloj',
+        ilustracion: ILUSTRACIONES_CENTRO.horario,
+        tarjetas: [
+          { tipo: 'texto', posicion: 'arribaDerecha', titulo: 'Lun a Vie', detalle: '09:00 – 19:00', icono: 'citas' },
+          { tipo: 'chips', posicion: 'abajo', chips: ['Cirugía', 'Dermatología'], elegido: 0 },
+        ],
+      },
+    },
+    {
+      clave: 'uci',
+      titulo: 'La UCI, *en vivo*.',
+      texto: 'Avisa si hay cupo. Los dueños lo ven al instante en Urgencias.',
+      tono: 'durazno',
+      escena: {
+        icono: 'alerta',
+        ilustracion: ILUSTRACIONES_CENTRO.uci,
+        tarjetas: [{ tipo: 'chips', posicion: 'abajo', chips: ['Disponible', 'Pocos cupos', 'Sin cupos'], elegido: 0 }],
+      },
+    },
+    {
+      clave: 'equipo',
+      titulo: 'Tu *equipo*.',
+      texto: 'Suma a tus veterinarios y revisa la agenda de todo el centro.',
+      tono: 'crema',
+      escena: {
+        icono: 'equipo',
+        ilustracion: ILUSTRACIONES_CENTRO.equipo,
+        tarjetas: [{ tipo: 'texto', posicion: 'abajo', titulo: 'Equipo', detalle: '3 profesionales', icono: 'equipo' }],
+      },
+    },
+  ],
+};

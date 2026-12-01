@@ -1099,6 +1099,7 @@ export interface PieLoginProps {
   modo: ModoLogin;
   onCambiarModo: (modo: ModoLogin) => void;
   onSolicitarCentro: () => void;
+  onVerTutorial: () => void;
 }
 
 export interface TituloLoginProps {
@@ -2946,4 +2947,152 @@ export interface EscanerQrProps {
 
 export interface FilaCalificacionRecibidaProps {
   calificacion: CalificacionRecibida;
+}
+
+// ─── Tutorial (carrusel al abrir la app) ───
+/** Qué tutorial se ve: el del dueño, el del veterinario o el del centro. */
+export type TipoTutorial = 'dueno' | 'veterinario' | 'centro';
+/** Dónde se guarda "No volver a mostrar" ('inicio' = el tutorial al abrir la app; los demás quedan por si se usan por rol). */
+export type ClaveTutorial = 'inicio' | TipoTutorial;
+export type TonoTutorial = 'menta' | 'lavanda' | 'durazno' | 'crema';
+
+/** Lo que guarda lib/preferenciaTutorial (se reemplaza entero en cada cambio). */
+export interface EstadoTutorial {
+  cargado: boolean;
+  mostradoEnEstaApertura: boolean;
+  abiertoAMano: boolean; // desde el login o Perfil (sin la casilla "No volver a mostrar")
+  ocultos: Readonly<Record<ClaveTutorial, boolean>>;
+}
+
+export type PosicionTarjetaEscena = 'arribaIzquierda' | 'arribaDerecha' | 'centroIzquierda' | 'centroDerecha' | 'abajo';
+
+/** Una tarjeta flotante de la escena: un trocito de la app real (chips de horas, estrellas, un QR…). */
+export type TarjetaEscena =
+  | { tipo: 'texto'; posicion: PosicionTarjetaEscena; titulo: string; detalle?: string; icono?: NombreIcono }
+  | { tipo: 'chips'; posicion: PosicionTarjetaEscena; chips: string[]; elegido: number }
+  | { tipo: 'estrellas'; posicion: PosicionTarjetaEscena; valor: number; detalle?: string }
+  | { tipo: 'accion'; posicion: PosicionTarjetaEscena; titulo: string; detalle: string; boton: string }
+  | { tipo: 'progreso'; posicion: PosicionTarjetaEscena; titulo: string; valor: number }
+  | { tipo: 'qr'; posicion: PosicionTarjetaEscena; detalle: string };
+
+/**
+ * Ilustración 3D de una lámina. Se muestra la franja desde `arriba` con `alto` píxeles de la imagen original
+ * (toda la imagen si es solo la ilustración; una franja si trae dibujados la barra, el título y el botón).
+ */
+export interface IlustracionTutorial {
+  fuente: number; // require('...png')
+  /** Tamaño en píxeles de la imagen original. */
+  tamano: { ancho: number; alto: number };
+  arriba: number;
+  alto: number;
+  /** true si la imagen ya trae dibujadas sus tarjetas: entonces no se ponen las de la app encima. */
+  traeTarjetas: boolean;
+}
+
+export interface EscenaTutorial {
+  /** Si no hay ilustración, un ícono grande en el centro. */
+  icono: NombreIcono;
+  /** Con ilustración, las `tarjetas` van encima de ella (salvo que la imagen ya las traiga dibujadas). */
+  ilustracion?: IlustracionTutorial;
+  tarjetas: TarjetaEscena[];
+}
+
+export interface LaminaTutorial {
+  clave: string;
+  /** La palabra entre *asteriscos* va destacada en verde: "Pide hora en *segundos*." */
+  titulo: string;
+  texto: string;
+  tono: TonoTutorial;
+  escena: EscenaTutorial;
+}
+
+export interface OpcionSelectorTutorial {
+  tipo: TipoTutorial;
+  titulo: string;
+  texto: string;
+  /** Si no hay ilustración, un ícono grande asomándose. */
+  icono: NombreIcono;
+  /** Ilustración 3D sin fondo (PNG transparente): require('...png'). */
+  imagen?: number;
+  tono: TonoTutorial;
+}
+
+export interface FondoDegradadoProps {
+  colores: readonly [string, string];
+  /** Manchas de luz suaves encima del degradado (aspecto "mesh"). */
+  conBrillo?: boolean;
+}
+
+export interface TituloDestacadoProps {
+  texto: string;
+}
+
+export interface BarraSegmentadaProps {
+  total: number;
+  actual: number;
+}
+
+export interface BotonAvanceTutorialProps {
+  progreso: number; // 0 a 1: el anillo alrededor del botón
+  ultima: boolean;
+  onPress: () => void;
+}
+
+export interface InterruptorTutorialProps {
+  valor: boolean;
+  onCambiar: (valor: boolean) => void;
+}
+
+export interface TarjetaFlotanteProps {
+  tarjeta: TarjetaEscena;
+  orden: number; // para que aparezcan de a una
+}
+
+export interface IlustracionTutorialProps {
+  ilustracion: IlustracionTutorial;
+}
+
+export interface EscenaTutorialProps {
+  escena: EscenaTutorial;
+  tono: TonoTutorial;
+  activa: boolean; // las tarjetas se animan cada vez que la lámina queda a la vista
+}
+
+export interface LaminaTutorialProps {
+  lamina: LaminaTutorial;
+  activa: boolean;
+  ancho: number;
+}
+
+export interface CarruselTutorialProps {
+  tipo: TipoTutorial;
+  conCasilla: boolean; // "No volver a mostrar" (solo cuando se abrió solo, al iniciar la app)
+  onCerrar: (noVolver: boolean) => void;
+}
+
+export interface SelectorTutorialProps {
+  conCasilla: boolean;
+  onElegir: (tipo: TipoTutorial) => void;
+  onCerrar: (noVolver: boolean) => void;
+}
+
+export interface TarjetaSelectorTutorialProps {
+  opcion: OpcionSelectorTutorial;
+  grande?: boolean;
+  onPress: () => void;
+}
+
+export interface FlujoTutorialProps {
+  /** null = primero se elige qué tutorial ver. */
+  inicial: TipoTutorial | null;
+  conCasilla: boolean;
+  onCerrar: (noVolver: boolean) => void;
+}
+
+export interface FilaOpcionInterruptorProps {
+  icono: NombreIcono;
+  tono: TonoTarjeta;
+  texto: string;
+  valor: boolean;
+  onCambiar: (valor: boolean) => void;
 }

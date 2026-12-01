@@ -14,6 +14,7 @@ import { useBarraEstadoClara } from '@/hooks/useBarraEstadoClara';
 import { useFormularioLogin } from '@/hooks/useFormularioLogin';
 import { useScrollConTeclado } from '@/hooks/useScrollConTeclado';
 import { abrirSolicitudCentro } from '@/lib/enlacesWeb';
+import { abrirTutorialAhora } from '@/lib/preferenciaTutorial';
 
 const TITULOS = {
   ingresar: TEXTOS_LOGIN.ingresar,
@@ -92,7 +93,7 @@ export default function LoginScreen() {
             />
           )}
 
-          <PieLogin modo={modo} onCambiarModo={cambiarModo} onSolicitarCentro={abrirSolicitudCentro} />
+          <PieLogin modo={modo} onCambiarModo={cambiarModo} onSolicitarCentro={abrirSolicitudCentro} onVerTutorial={abrirTutorialAhora} />
           {modo === 'ingresar' && <TarjetaEntradaUrgencias />}
         </View>
       </ScrollView>

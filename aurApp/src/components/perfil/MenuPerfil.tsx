@@ -6,6 +6,7 @@ import { useMenuPerfilStyles } from '@/css/PerfilPage';
 import type { MenuPerfilProps } from '@/interfaces';
 
 import { FilaApariencia } from './FilaApariencia';
+import { FilasTutorial } from './FilasTutorial';
 
 export function MenuPerfil({ onDatosPersonales, onAyuda, opcionesExtra, onEliminarCuenta, onAdopcion, onMisPublicaciones, misRefugios = [], onMiRefugio }: MenuPerfilProps) {
   const styles = useMenuPerfilStyles();
@@ -21,6 +22,7 @@ export function MenuPerfil({ onDatosPersonales, onAyuda, opcionesExtra, onElimin
         ))}
       <FilaOpcion icono="ficha" tono="menta" texto={TEXTOS_PERFIL.datosPersonales} onPress={onDatosPersonales} />
       <FilaApariencia />
+      <FilasTutorial />
       <FilaOpcion icono="ayuda" tono="lavanda" texto={TEXTOS_PERFIL.ayuda} onPress={onAyuda} ultima={!onEliminarCuenta} />
       {onEliminarCuenta && <FilaOpcion icono="papelera" tono="durazno" texto={TEXTOS_PERFIL.eliminarCuenta} onPress={onEliminarCuenta} ultima />}
     </View>

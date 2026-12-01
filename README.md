@@ -2,7 +2,7 @@
 
 **Proyecto Capstone (APT122)**
 
-> Nombre en evaluación: **PetAin** (posible cambio de nombre).
+> Nombre en evaluación: **PetAin** y también **Petismania**(posible cambio de nombre).
 
 ## 1. Nombre del proyecto
 

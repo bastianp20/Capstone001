@@ -12,6 +12,7 @@ import { useTema } from '@/context/TemaContext';
 import { VeterinarioProvider } from '@/context/VeterinarioContext';
 import { useArranqueApp } from '@/hooks/useArranqueApp';
 import { useRutasCompartidasListas } from '@/hooks/useRutasCompartidasListas';
+import { TutorialAlAbrir } from '@/components/tutorial/TutorialAlAbrir';
 
 import { PantallaSinCentro } from './PantallaSinCentro';
 import { PantallaCargaInicial } from './PantallaCargaInicial';
@@ -113,6 +114,7 @@ export function NavegadorRaiz() {
             <SuperadminProvider>
               <StatusBar style={esOscuro ? 'light' : 'dark'} />
               <Rutas />
+              <TutorialAlAbrir />
             </SuperadminProvider>
           </CentroProvider>
         </VeterinarioProvider>
