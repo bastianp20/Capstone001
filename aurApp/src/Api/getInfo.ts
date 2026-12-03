@@ -82,6 +82,7 @@ import type {
 } from '@/interfaces';
 import { edadAdopcion, especieAdopcion, etapaAdopcion, urlFotoAdopcion } from '@/lib/adopcion';
 import type { Database } from '@/lib/database.types';
+import { urlFotoMascota } from '@/lib/fotoMascota';
 import { urlFotoPerfil } from '@/lib/fotoPerfil';
 import { horaLibreDesdeIso } from '@/lib/agenda';
 import { nulable } from '@/lib/argumentosRpc';
@@ -112,7 +113,8 @@ export const getMascotasPorDueno = async (duenoId: string): Promise<Mascota[]> =
     alergias: m.alergias,
     condicionesCronicas: m.condiciones_cronicas,
     microchip: m.microchip,
-    fotoUrl: m.foto_url,
+    fotoUrl: urlFotoMascota(m.foto_url),
+    fotoRuta: m.foto_url,
   }));
 };
 
@@ -348,7 +350,7 @@ export const getCitasVeterinario = async (veterinarioId: number): Promise<CitaVe
     raza: c.mascotas?.raza ?? null,
     fechaNacimiento: c.mascotas?.fecha_nacimiento ?? null,
     alergias: c.mascotas?.alergias ?? null,
-    fotoUrl: c.mascotas?.foto_url ?? null,
+    fotoUrl: urlFotoMascota(c.mascotas?.foto_url ?? null),
     dueno: c.mascotas?.perfiles?.nombre ?? 'Dueño desconocido',
     fechaHora: c.fecha_hora,
     motivo: c.motivo,
@@ -414,7 +416,8 @@ export const getFichaPaciente = async (mascotaId: number): Promise<FichaPaciente
       alergias: m.alergias,
       condicionesCronicas: m.condiciones_cronicas,
       microchip: m.microchip,
-      fotoUrl: m.foto_url,
+      fotoUrl: urlFotoMascota(m.foto_url),
+      fotoRuta: m.foto_url,
     },
     dueno: m.perfiles?.nombre ?? 'Dueño desconocido',
     telefonoDueno: m.perfiles?.telefono ?? null,

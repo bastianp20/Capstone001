@@ -10,6 +10,8 @@ Plataforma de salud y adopción de mascotas (Capstone APT122, Región Metropolit
 
 Lee el `AGENTS.md` de la carpeta donde vas a trabajar antes de cambiar nada.
 
+Decisiones, próximas actividades y mejoras futuras: `docs/decisiones.md`. Revísalo antes de proponer cambios grandes o de arquitectura.
+
 Reglas que valen para los tres:
 - Todo en español de Chile: textos, nombres de código y comentarios.
 - Las reglas de negocio y los permisos viven en la base (backend). La web y la app solo los usan.

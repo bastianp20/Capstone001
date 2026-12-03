@@ -12,11 +12,13 @@ import { TarjetaRecordatorio } from '@/components/inicio/TarjetaRecordatorio';
 import { TarjetaSintomas } from '@/components/inicio/TarjetaSintomas';
 import { EstadoCarga } from '@/components/ui/EstadoCarga';
 import { TarjetaAccion } from '@/components/ui/TarjetaAccion';
+import { HojaFotoMascota } from '@/components/mascota/HojaFotoMascota';
 import { TarjetaEntradaUrgencias } from '@/components/urgencias/TarjetaEntradaUrgencias';
 import { EstadoVacio } from '@/components/ui/EstadoVacio';
 import { ALTURA_BARRA_NAVEGACION, TEXTOS_CALIFICACION, TEXTOS_CARGA, TEXTOS_INICIO } from '@/constants/constants';
 import { useInicioScreenStyles } from '@/css/InicioPage';
 import { useBarraEstadoClara } from '@/hooks/useBarraEstadoClara';
+import { useFotoMascota } from '@/hooks/useFotoMascota';
 import { useInicio } from '@/hooks/useInicio';
 import { useColores } from '@/context/TemaContext';
 
@@ -32,6 +34,7 @@ export default function InicioScreen() {
   useBarraEstadoClara();
   const { nombreUsuario, nombreCompleto, mascotas, mascota, resumen, seleccionarMascota, cargando, error, recargar, recargando } =
     useInicio();
+  const fotoMascota = useFotoMascota(mascota ?? null);
 
   const pedirHora = () => router.push({ pathname: '/pedir-hora', params: mascota ? { mascotaId: mascota.id } : {} });
 
@@ -91,6 +94,7 @@ export default function InicioScreen() {
             onAgregarMascota={agregarMascota}
             onIrAPerfil={irAPerfil}
             onVerCita={irACitas}
+            onCambiarFotoMascota={fotoMascota.abrir}
           />
         ) : (
           <EncabezadoSinMascotas nombreUsuario={nombreUsuario} nombreCompleto={nombreCompleto} onIrAPerfil={irAPerfil} />
@@ -110,6 +114,19 @@ export default function InicioScreen() {
           <TarjetaEntradaUrgencias />
         </View>
       </ScrollView>
+      {mascota && (
+        <HojaFotoMascota
+          visible={fotoMascota.abierta}
+          nombre={mascota.nombre}
+          fotoUrl={mascota.fotoUrl}
+          ocupado={fotoMascota.ocupado}
+          error={fotoMascota.error}
+          onTomar={fotoMascota.tomar}
+          onElegir={fotoMascota.elegir}
+          onQuitar={fotoMascota.quitar}
+          onCerrar={fotoMascota.cerrar}
+        />
+      )}
     </View>
   );
 }

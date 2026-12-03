@@ -123,6 +123,20 @@ export const useFotoMascotaStyles = crearEstilos((COLORES) => ({
     width: '100%',
     height: '100%',
   },
+  // Botón de cámara sobre el borde del círculo (agregar o cambiar la foto)
+  camara: {
+    position: 'absolute',
+    right: 4,
+    bottom: 6,
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 18,
+    borderWidth: 3,
+    borderColor: COLORES.superficie,
+    backgroundColor: COLORES.coral,
+  },
 }));
 
 // ─── SelectorMascotas ───

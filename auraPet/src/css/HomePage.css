@@ -337,9 +337,13 @@
 .nosotros-hero-texto p { font-size: 14px; color: var(--landing-texto-suave); max-width: 460px; }
 .nosotros-hero-imagen {
   flex: 1;
-  height: 220px;
+  min-width: 0;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: center 30%; /* las caras del equipo */
   border-radius: 14px;
-  background: linear-gradient(135deg, var(--landing-primario), #2c3e42);
+  box-shadow: 0 18px 40px rgba(18, 24, 31, 0.16);
 }
 
 /* Secciones */

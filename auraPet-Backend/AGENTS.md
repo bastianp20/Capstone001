@@ -26,7 +26,7 @@ Después de `gen:types`, la app copia el archivo generado: `aurApp/src/lib/datab
 
 ## Estructura
 
-- `supabase/migrations/NN_descripcion_en_snake_case.sql` → la historia completa del esquema, numerada en orden (`01_esquema_inicial.sql` … `59_qr_calificacion_reutiliza_codigo.sql`). **Nunca edites una migración ya aplicada.** Cada cambio va en una migración nueva con el número siguiente, idempotente cuando se pueda (`create or replace`, `if not exists`, `drop policy if exists`).
+- `supabase/migrations/NN_descripcion_en_snake_case.sql` → la historia completa del esquema, numerada en orden (`01_esquema_inicial.sql` … `60_fotos_de_mascotas.sql`). **Nunca edites una migración ya aplicada.** Cada cambio va en una migración nueva con el número siguiente, idempotente cuando se pueda (`create or replace`, `if not exists`, `drop policy if exists`).
 - `supabase/seed.sql` → solo catálogos que la app necesita (especialidades y categorías de contacto). Se puede correr varias veces.
 - `supabase/functions/<nombre>/index.ts` → Edge Functions (Deno): `crear-profesional`, `crear-dueno`, `crear-administrativo`, `crear-superadmin` y `aprobar-refugio`.
   - Usan `verify_jwt = false` en `config.toml` y revisan ellas mismas quién llama: crean un cliente con el token de esa persona y llaman a `es_superadmin`.
@@ -50,7 +50,7 @@ Después de `gen:types`, la app copia el archivo generado: `aurApp/src/lib/datab
 - **Ayudantes de permisos que ya existen (úsalos):** `es_superadmin()`, `es_cuenta_de_prueba()`, `mi_veterinario_id()`, `es_mi_mascota()`, `es_mi_paciente()`, `es_admin_de_centro()`, `es_veterinario_de_centro()`, `es_veterinario_independiente()`, `puedo_gestionar_centro()`, `es_admin_de_refugio()` y `puedo_gestionar_adopcion()`.
 - **Mundo de prueba:** las cuentas, centros, refugios y adopciones tienen `es_prueba`. Toda visibilidad nueva debe compararse con igualdad, `es_prueba = public.es_cuenta_de_prueba()`. Así las cuentas de prueba solo ven cosas de prueba y las reales solo cosas reales (regla del usuario, migración 41). Los visitantes sin sesión cuentan como mundo real.
 - **Realtime:** donde se necesita, la tabla se agrega a la publicación `supabase_realtime` revisando antes que exista (ver la 54).
-- **Storage:** buckets públicos `adopciones` (fotos, 5 MB) y `avatares` (2 MB). Cada persona sube solo a su carpeta.
+- **Storage:** buckets públicos `adopciones` (fotos, 5 MB), `avatares` (2 MB) y `mascotas` (2 MB, migración 60). Cada persona sube solo a su carpeta.
 
 ## Modelo de datos (resumen)
 

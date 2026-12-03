@@ -1,6 +1,7 @@
 // aquí van las acciones que CREAN o CAMBIAN datos en la base (los "POST").
 import type { QrCalificacion, DatosEstadoUci, HorarioCentroNuevo, DatosHorarioAtencion, DatosReagendarCita, DatosCancelarCitaVeterinario, DatosBloquearHorario, DatosNuevaMascota, DatosNuevoCentro, DatosNuevoDueno, DatosNuevoProfesional, DatosNuevoSuperadmin, DatosEdicionCentro, DatosNuevoAdministrativo, CambioCita, DatosSolicitudCita, CambiosCuenta, NuevoRegistroMedico, CambiosDatosClinicos, DatosSolicitudCentro, NuevaReceta, NuevaDerivacion, DatosContacto, EstadoContacto, DatosNota, DatosPostulacionAdopcion, DatosPublicarAdopcion, DatosAtencionAdopcion, DatosConcretarAdopcion, DatosEditarMiRefugio, DatosPostularRefugio, DatosRefugio, DecisionModeracion, ImagenRefugio, MotivoReporte, RecepcionRefugio, ResultadoAprobarRefugio } from "../interfaces";
-import { BUCKET_ADOPCIONES, BUCKET_AVATARES, CARPETA_POSTULACIONES, RUTA_NUEVA_PASSWORD } from "../constants";
+import { BUCKET_ADOPCIONES, BUCKET_AVATARES, BUCKET_MASCOTAS, CARPETA_POSTULACIONES, RUTA_NUEVA_PASSWORD, TEXTOS_FOTO_MASCOTA, TEXTOS_REGISTRAR_MASCOTA } from "../constants";
+import { esRutaDelBucket, rutaFotoMascota } from "../lib/fotoMascota";
 import { fechaDesdeEdad } from "../lib/adopcion";
 import { telefonoParaGuardar } from "../lib/refugios";
 import { nulable } from "../lib/argumentosRpc";
@@ -74,8 +75,24 @@ export const crearCentro = async (datos: DatosNuevoCentro) => {
   return data;
 };
 
-// Crear Mascota (ésto el dueño puede hacerlo) 
-export const crearMascota = async (duenoId: string, datos: DatosNuevaMascota) => {
+// ---------- MASCOTAS DEL DUEÑO (foto: migración 60) ----------
+
+// Sube una foto de mascota a la carpeta del dueño y devuelve su ruta en el bucket.
+const subirFotoMascota = async (duenoId: string, archivo: File): Promise<string> => {
+  const ruta = rutaFotoMascota(duenoId);
+  const { error } = await supabase.storage.from(BUCKET_MASCOTAS).upload(ruta, archivo, { contentType: archivo.type, upsert: false });
+  if (error) throw new Error(TEXTOS_FOTO_MASCOTA.errorSubir);
+  return ruta;
+};
+
+const borrarFotoMascota = async (ruta: string | null) => {
+  if (esRutaDelBucket(ruta)) await supabase.storage.from(BUCKET_MASCOTAS).remove([ruta]);
+};
+
+// Crear mascota (el dueño). Si trae foto, primero la sube y luego crea la mascota con esa ruta;
+// si la base rechaza la mascota, borra la foto para no dejar archivos sueltos.
+export const crearMascota = async (duenoId: string, datos: DatosNuevaMascota, foto: File | null = null) => {
+  const ruta = foto ? await subirFotoMascota(duenoId, foto) : null;
   const { error } = await supabase.from("mascotas").insert({
     dueno_id: duenoId,
     nombre: datos.nombre.trim(),
@@ -85,8 +102,30 @@ export const crearMascota = async (duenoId: string, datos: DatosNuevaMascota) =>
     fecha_nacimiento: datos.fechaNacimiento || null,
     peso_kg: datos.pesoKg ? Number(datos.pesoKg) : null,
     esterilizado: datos.esterilizado,
+    foto_url: ruta,
   });
-  if (error) throw new Error("No se pudo registrar la mascota.");
+  if (error) {
+    await borrarFotoMascota(ruta);
+    throw new Error(TEXTOS_REGISTRAR_MASCOTA.error);
+  }
+};
+
+// Agregar o cambiar la foto de una mascota ya registrada: sube la nueva, la deja en la mascota
+// y recién entonces borra la anterior (si algo falla, la mascota se queda con la que tenía).
+export const cambiarFotoMascota = async (duenoId: string, mascotaId: number, archivo: File, rutaAnterior: string | null) => {
+  const ruta = await subirFotoMascota(duenoId, archivo);
+  const { data, error } = await supabase.from("mascotas").update({ foto_url: ruta }).eq("id", mascotaId).select("id");
+  if (error || !data?.length) {
+    await borrarFotoMascota(ruta);
+    throw new Error(TEXTOS_FOTO_MASCOTA.errorGuardar);
+  }
+  await borrarFotoMascota(rutaAnterior);
+};
+
+export const quitarFotoMascota = async (mascotaId: number, ruta: string | null) => {
+  const { error } = await supabase.from("mascotas").update({ foto_url: null }).eq("id", mascotaId);
+  if (error) throw new Error(TEXTOS_FOTO_MASCOTA.errorGuardar);
+  await borrarFotoMascota(ruta);
 };
 
 

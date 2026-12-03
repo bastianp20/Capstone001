@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { guardarFotoPerfil, quitarFotoPerfil } from "../Api/postInfo";
 import { useAuth } from "../Auth/AuthContext";
 import { TEXTOS_FOTO_PERFIL as T } from "../constants";
-import { errorFotoPerfil } from "../lib/fotoPerfil";
+import { errorArchivoFoto } from "../lib/fotos";
 import { useAccion } from "./useAccion";
 import { useVistasLocales } from "./useVistasLocales";
 
@@ -17,7 +17,7 @@ export const useFotoPerfil = () => {
 
   const elegir = useCallback(
     (archivo: File) => {
-      const problema = errorFotoPerfil(archivo);
+      const problema = errorArchivoFoto(archivo);
       setErrorArchivo(problema);
       if (!problema) setPorRecortar(crearVista(archivo));
     },

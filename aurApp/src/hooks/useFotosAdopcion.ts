@@ -1,11 +1,12 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 
-import { CALIDAD_FOTO_ADOPCION, MAX_FOTOS_ADOPCION, MAX_MB_FOTO_ADOPCION, TEXTOS_PUBLICAR as T } from '@/constants/constants';
+import { CALIDAD_FOTO_ADOPCION, MAX_FOTOS_ADOPCION, MAX_MB_FOTO_ADOPCION, TEXTOS_HOJA_FOTO, TEXTOS_PUBLICAR as T } from '@/constants/constants';
 import type { FotoNuevaAdopcion } from '@/interfaces';
 
 const BYTES_POR_MB = 1024 * 1024;
-const opciones: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [4, 5], quality: CALIDAD_FOTO_ADOPCION };
+// base64: la imagen viene incluida en la respuesta (ver lib/bytesFoto.ts)
+const opciones: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [4, 5], quality: CALIDAD_FOTO_ADOPCION, base64: true };
 
 /**
  * Fotos para "Dar en adopción": la hoja con Cámara / Galería, los permisos y el límite de tamaño.
@@ -19,7 +20,8 @@ export function useFotosAdopcion(cantidadActual: number, onAgregar: (foto: FotoN
     if (resultado.canceled) return;
     const foto = resultado.assets[0];
     if (foto.fileSize && foto.fileSize > MAX_MB_FOTO_ADOPCION * BYTES_POR_MB) return onError(T.errores.fotoPeso);
-    onAgregar({ uri: foto.uri, tipo: foto.mimeType ?? 'image/jpeg' });
+    if (!foto.base64) return onError(TEXTOS_HOJA_FOTO.fotoIlegible);
+    onAgregar({ uri: foto.uri, tipo: foto.mimeType ?? 'image/jpeg', base64: foto.base64 });
   };
 
   const tomar = async () => {

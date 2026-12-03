@@ -159,7 +159,10 @@
 .paravets-cta-final-imagen {
   position: absolute;
   inset: 0;
-  background: linear-gradient(120deg, var(--landing-oscuro), #2c3e42);
+  /* Foto de fondo con una capa oscura a la izquierda para que el texto blanco se lea */
+  background:
+    linear-gradient(90deg, rgba(11, 20, 25, 0.9) 0%, rgba(11, 20, 25, 0.6) 45%, rgba(11, 20, 25, 0) 75%),
+    url("../assets/ParaVeterinarias/Cierre.png") right center / cover no-repeat;
   z-index: -1;
 }
 .paravets-cta-final-texto h2 { font-size: 22px; margin-bottom: 16px; max-width: 420px; }
@@ -180,4 +183,9 @@
   .paravets-beneficios-grid,
   .paravets-testimonios-grid,
   .paravets-pasos-grid { grid-template-columns: repeat(2, 1fr); }
+  .paravets-cta-final-imagen {
+    background:
+      linear-gradient(rgba(11, 20, 25, 0.72), rgba(11, 20, 25, 0.72)),
+      url("../assets/ParaVeterinarias/Cierre.png") 70% center / cover no-repeat;
+  }
 }

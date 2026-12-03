@@ -8,7 +8,7 @@ import {
   PawPrint,
   CalendarCheck,
 } from "lucide-react";
-import { Colors } from "../../constants";
+import { Colors, FOTOS_LANDING } from "../../constants";
 import "../../css/ParaDuenos.css";
 
 const colors = Colors;
@@ -59,7 +59,11 @@ export const ParaDuenos = () => {
           </p>
           <button className="landing-btn-primario">Regístrate gratis</button>
         </div>
-        <div className="paraduenos-hero-imagen" />
+        <img
+          src={FOTOS_LANDING.paraDuenosHero.src}
+          alt={FOTOS_LANDING.paraDuenosHero.alt}
+          className="paraduenos-hero-imagen"
+        />
       </header>
 
       {/* Beneficios */}
@@ -81,17 +85,13 @@ export const ParaDuenos = () => {
         </div>
       </section>
 
-      {/* Bloque oscuro con mockup de celular */}
+      {/* Bloque oscuro con la app real en un celular */}
       <section className="paraduenos-seccion-oscura">
-        <div className="paraduenos-mockup-celular">
-          <div className="paraduenos-mockup-header">Mis mascotas</div>
-          <div className="paraduenos-mockup-mascotas">
-            <div className="paraduenos-mockup-mascota" />
-            <div className="paraduenos-mockup-mascota" />
-          </div>
-          <div className="paraduenos-mockup-linea" />
-          <div className="paraduenos-mockup-linea" style={{ width: "70%" }} />
-        </div>
+        <img
+          src={FOTOS_LANDING.paraDuenosCelular.src}
+          alt={FOTOS_LANDING.paraDuenosCelular.alt}
+          className="paraduenos-celular-foto"
+        />
         <div className="paraduenos-seccion-oscura-texto">
           <h2>Todo bajo control desde tu móvil</h2>
           <p>

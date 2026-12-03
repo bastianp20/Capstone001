@@ -81,6 +81,7 @@ import { horaLibreDesdeIso } from "../lib/horasCita";
 import { nulable } from "../lib/argumentosRpc";
 import { formatEdad, resumirVacunas } from "../lib/fichaPaciente";
 import { edadAdopcion, especieAdopcion, etapaAdopcion, urlFotoAdopcion } from "../lib/adopcion";
+import { urlFotoMascota } from "../lib/fotoMascota";
 import { calcularEdad, formatFechaEmision, formatHorario, formatFechaCaja, formatFechaCorta, formatFechaHora, formatFechaLarga, formatHora12h, formatHora24, diaDelMesEnChile, fechaDentroDe, rangosDeFecha } from "../lib/fechas";
 import { CARGOS_RESPONSABLE, DIAS_CONTROLES_PROXIMOS, ESTADO_VERIFICACION, ESTILO_ROL, MAX_ITEMS_PENDIENTES, MOTIVO_RECHAZO_SIN_DETALLE, MS_CREADO_YA_APROBADO, URGENCIAS_ALTAS, SEXO_LABEL, DIAS_HORAS_LIBRES_CITA, MAX_HISTORIAS_ADOPCION, RAZA_SIN_INDICAR, TEXTO_ATENCION_INDEPENDIENTE, TEXTO_SIN_REGISTRAR } from "../constants";
 
@@ -109,7 +110,8 @@ export const getMascotasPorDueno = async (duenoId: string): Promise<Mascota[]> =
     fechaNacimiento: m.fecha_nacimiento,          // texto "2021-03-15" (o null si no se sabe)
     sexo: m.sexo,
     esterilizado: m.esterilizado,
-    fotoUrl: m.foto_url,
+    fotoUrl: urlFotoMascota(m.foto_url),         // ruta del bucket → URL pública
+    fotoRuta: m.foto_url,
     pesoKg: m.peso_kg,
     alergias: m.alergias,
   }));

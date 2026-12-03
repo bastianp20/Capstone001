@@ -124,45 +124,6 @@ export const useMenuPerfilStyles = crearEstilos((COLORES) => ({
   },
 }));
 
-// ─── HojaFotoPerfil ───
-export const useHojaFotoPerfilStyles = crearEstilos((COLORES) => ({
-  vista: {
-    alignSelf: 'center',
-    marginBottom: 4,
-  },
-  cargando: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 44,
-    backgroundColor: 'rgba(15, 23, 32, 0.45)',
-  },
-  fila: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  ayuda: {
-    fontFamily: FUENTES.medium,
-    fontSize: 13,
-    color: COLORES.textoSecundario,
-    textAlign: 'center',
-  },
-  cancelar: {
-    alignSelf: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 24,
-  },
-  cancelarTexto: {
-    fontFamily: FUENTES.bold,
-    fontSize: 16,
-    color: COLORES.texto,
-  },
-}));
-
 // ─── HojaApariencia ───
 export const useHojaAparienciaStyles = crearEstilos((COLORES) => ({
   bajada: {

@@ -23,6 +23,7 @@ export function EncabezadoInicio({
   onAgregarMascota,
   onIrAPerfil,
   onVerCita,
+  onCambiarFotoMascota,
 }: EncabezadoInicioProps) {
   const styles = useEncabezadoInicioStyles();
   const { width } = useWindowDimensions();
@@ -42,7 +43,7 @@ export function EncabezadoInicio({
 
       <View style={styles.filaPrincipal}>
         <View style={[styles.columnaFoto, { width: diametroFoto }]}>
-          <FotoMascota key={mascota.id} mascota={mascota} diametro={diametroFoto} />
+          <FotoMascota key={mascota.id} mascota={mascota} diametro={diametroFoto} onCambiarFoto={onCambiarFotoMascota} />
         </View>
 
         <View style={styles.columnaInfo}>

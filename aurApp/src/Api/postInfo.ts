@@ -13,6 +13,7 @@ import {
   URL_WEB_AURAPET,
   BUCKET_ADOPCIONES,
   BUCKET_AVATARES,
+  BUCKET_MASCOTAS,
   TEXTOS_CONCRETAR,
   TEXTOS_MIS_PUBLICACIONES,
   TEXTOS_POSTULACION,
@@ -23,6 +24,7 @@ import {
   TEXTOS_CONTACTO,
   TEXTOS_DERIVAR_ATENCION,
   TEXTOS_ELIMINAR_CUENTA,
+  TEXTOS_FOTO_MASCOTA,
   TEXTOS_FOTO_PERFIL,
   TEXTOS_MASCOTA,
   TEXTOS_MIS_ESPECIALIDADES,
@@ -55,8 +57,11 @@ import type {
   DatosHorarioAtencion,
   DatosReagendarCita,
   QrCalificacion,
+  FotoLocal,
 } from '@/interfaces';
 import { fechaDesdeEdad } from '@/lib/adopcion';
+import { contenidoFoto } from '@/lib/bytesFoto';
+import { esRutaDelBucket, rutaFotoMascota } from '@/lib/fotoMascota';
 import { nulable } from '@/lib/argumentosRpc';
 import { hoy, parsearFechaChilena } from '@/lib/fechas';
 import { soloDigitos } from '@/lib/formularios';
@@ -83,14 +88,52 @@ const filaMascota = (datos: DatosMascota) => ({
 const mensajeErrorMascota = (codigo: string | undefined, porDefecto: string) =>
   codigo === CODIGO_DUPLICADO ? 'Ese número de microchip ya está registrado.' : porDefecto;
 
-export const crearMascota = async (duenoId: string, datos: DatosMascota): Promise<number> => {
+// ─── Foto de la mascota (bucket "mascotas", migración 60) ───
+
+/** Sube la foto (uri local del teléfono) a la carpeta del dueño y devuelve su ruta en el bucket. */
+const subirFotoMascota = async (duenoId: string, foto: FotoLocal): Promise<string> => {
+  const ruta = rutaFotoMascota(duenoId, foto.tipo);
+  const contenido = contenidoFoto(foto);
+  const { error } = await supabase.storage.from(BUCKET_MASCOTAS).upload(ruta, contenido, { contentType: foto.tipo, upsert: false });
+  if (error) throw new Error(TEXTOS_FOTO_MASCOTA.errorSubir);
+  return ruta;
+};
+
+const borrarFotoMascota = async (ruta: string | null) => {
+  if (esRutaDelBucket(ruta)) await supabase.storage.from(BUCKET_MASCOTAS).remove([ruta]);
+};
+
+/** Crear mascota. Si trae foto, primero la sube y luego crea la mascota con esa ruta;
+ *  si la base rechaza la mascota, borra la foto para no dejar archivos sueltos. */
+export const crearMascota = async (duenoId: string, datos: DatosMascota, foto: FotoLocal | null = null): Promise<number> => {
+  const ruta = foto ? await subirFotoMascota(duenoId, foto) : null;
   const { data, error } = await supabase
     .from('mascotas')
-    .insert({ dueno_id: duenoId, ...filaMascota(datos) })
+    .insert({ dueno_id: duenoId, ...filaMascota(datos), foto_url: ruta })
     .select('id')
     .single();
-  if (error) throw new Error(mensajeErrorMascota(error.code, TEXTOS_MASCOTA.errorCrear));
+  if (error) {
+    await borrarFotoMascota(ruta);
+    throw new Error(mensajeErrorMascota(error.code, TEXTOS_MASCOTA.errorCrear));
+  }
   return data.id;
+};
+
+/** Agregar o cambiar la foto: sube la nueva, la deja en la mascota y recién entonces borra la anterior. */
+export const cambiarFotoMascota = async (duenoId: string, mascotaId: number, foto: FotoLocal, rutaAnterior: string | null) => {
+  const ruta = await subirFotoMascota(duenoId, foto);
+  const { data, error } = await supabase.from('mascotas').update({ foto_url: ruta }).eq('id', mascotaId).select('id');
+  if (error || !data?.length) {
+    await borrarFotoMascota(ruta);
+    throw new Error(TEXTOS_FOTO_MASCOTA.errorGuardar);
+  }
+  await borrarFotoMascota(rutaAnterior);
+};
+
+export const quitarFotoMascota = async (mascotaId: number, ruta: string | null) => {
+  const { error } = await supabase.from('mascotas').update({ foto_url: null }).eq('id', mascotaId);
+  if (error) throw new Error(TEXTOS_FOTO_MASCOTA.errorGuardar);
+  await borrarFotoMascota(ruta);
 };
 
 export const editarMascota = async (mascotaId: number, datos: DatosMascota) => {
@@ -279,13 +322,13 @@ export const resolverSolicitudPlan = async (solicitudId: number, aprobar: boolea
 
 // ─── Foto de perfil (bucket "avatares", migración 44) ───────────────────
 
-/** Sube la foto elegida (uri local del teléfono) a la carpeta propia y la deja en el perfil. Devuelve la ruta. */
-export const guardarFotoPerfil = async (perfilId: string, uri: string, tipo: string, rutaAnterior: string | null): Promise<string> => {
+/** Sube la foto elegida en el teléfono a la carpeta propia y la deja en el perfil. Devuelve la ruta. */
+export const guardarFotoPerfil = async (perfilId: string, foto: FotoLocal, rutaAnterior: string | null): Promise<string> => {
   const bucket = supabase.storage.from(BUCKET_AVATARES);
-  const extension = tipo === 'image/png' ? 'png' : tipo === 'image/webp' ? 'webp' : 'jpg';
+  const extension = foto.tipo === 'image/png' ? 'png' : foto.tipo === 'image/webp' ? 'webp' : 'jpg';
   const ruta = `${perfilId}/avatar-${Date.now()}.${extension}`;
-  const contenido = await (await fetch(uri)).arrayBuffer();
-  const { error: errorSubida } = await bucket.upload(ruta, contenido, { contentType: tipo, upsert: false });
+  const contenido = contenidoFoto(foto);
+  const { error: errorSubida } = await bucket.upload(ruta, contenido, { contentType: foto.tipo, upsert: false });
   if (errorSubida) throw new Error(TEXTOS_FOTO_PERFIL.error);
   const { error } = await supabase.from('perfiles').update({ avatar_url: ruta }).eq('id', perfilId);
   if (error) {
@@ -411,7 +454,7 @@ export const publicarAdopcion = async (perfilId: string, d: DatosPublicarAdopcio
     for (const [i, foto] of d.fotos.entries()) {
       const extension = foto.tipo === 'image/png' ? 'png' : foto.tipo === 'image/webp' ? 'webp' : 'jpg';
       const ruta = `${perfilId}/${Date.now()}-${i}.${extension}`;
-      const contenido = await (await fetch(foto.uri)).arrayBuffer();
+      const contenido = contenidoFoto(foto);
       const { error } = await bucket.upload(ruta, contenido, { contentType: foto.tipo, upsert: false });
       if (error) throw new Error(TEXTOS_PUBLICAR.error);
       rutas.push(ruta);

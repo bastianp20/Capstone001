@@ -2,6 +2,9 @@ import type { CSSProperties } from "react";
 import fotoAdoptaPerro from "./assets/login/fondologin.png";
 import fotoAdoptaPareja from "./assets/Home/siguientePaso.png";
 import fotoAdoptaRetrato from "./assets/Home/fondo.png";
+import fotoParaDuenosHero from "./assets/ParaDuenos/Hero.png";
+import fotoParaDuenosCelular from "./assets/ParaDuenos/Celular.png";
+import fotoNosotrosHero from "./assets/Nosotros/Hero.png";
 import type {EstadoCita, UrgenciaCita, EspecieMascota, 
   // VistaHome, 
   Servicio, MedicamentoReceta, ColumnaMedicamento, AtajoProximoControl, PasoCita, ItemMenuDueno, TipoRegistro,
@@ -13,7 +16,7 @@ import {
   CheckCircle2, XCircle, Clock3, Loader2, Dog, Cat, ShieldPlus, Scissors, Trash2, ChevronLeft, Pencil, Scale, CalendarCheck, Send, SearchCheck, BadgeCheck, Check, ArrowRight, ArrowLeft, LayoutDashboard, ClipboardCheck, CalendarDays, Link2, CreditCard, Sparkles, Lock, Camera, HeartHandshake, HandHeart, Smile, HeartPulse, Eye as IconoOjo, Syringe as IconoJeringa, Bug, Scissors as IconoTijeras, ScanSearch,
 } from 'lucide-react';
 
-import { Ban, BadgeAlert, CalendarX, CircleAlert, DoorOpen, Gauge, HandCoins, HeartCrack, House, HouseHeart, ImageOff, MessageCircle, Rabbit, Rocket, ShieldAlert } from "lucide-react";
+import { Ban, BadgeAlert, Bird, CalendarX, CircleAlert, DoorOpen, Gauge, HandCoins, HeartCrack, House, HouseHeart, ImageOff, MessageCircle, Rabbit, Rocket, ShieldAlert, type LucideIcon } from "lucide-react";
 import type { OpcionEstadoUci, OpcionMotivoUci, PasoPerfilCentro, CampoImagenRefugio, CampoPostularRefugio, CampoRefugio, DatosPostularRefugio, DatosRefugio, PasoConDetalle, TarjetaSumate, DecisionModeracion, EstadoCasoModeracion, FormatoRecorte, MotivoReporte, OpcionMotivoReporte, EspecieRefugio, EstadoRefugio, FiltroEstadoRefugio, FiltrosRefugiosAdmin, PestanaMiRefugio } from "./interfaces";
 
 export const Colors = {
@@ -186,6 +189,15 @@ export const EMOJI_ESPECIE: Record<EspecieMascota, string> = {
   ave: "🐦",
   conejo: "🐇",
   otro: "🐾",
+};
+
+/** Ícono de línea de cada especie: lo muestra AvatarMascota mientras la mascota no tiene foto. */
+export const ICONO_ESPECIE: Record<EspecieMascota, LucideIcon> = {
+  perro: Dog,
+  gato: Cat,
+  ave: Bird,
+  conejo: Rabbit,
+  otro: PawPrint,
 };
 
 export const getFechaHoy = (): number => {
@@ -1697,6 +1709,13 @@ export const FILTROS_EXTRA_ADOPCION_VACIOS: FiltrosExtraAdopcion = {
 };
 
 // Fotos del mosaico del hero (imágenes de marca, no son animales publicados)
+/** Fotos de las páginas públicas (landing). */
+export const FOTOS_LANDING = {
+  paraDuenosHero: { src: fotoParaDuenosHero, alt: "Mujer abrazando a su golden retriever en el sillón mientras revisa su celular" },
+  paraDuenosCelular: { src: fotoParaDuenosCelular, alt: "Celular mostrando el inicio de la app AuraPet con la ficha de una mascota, junto a un golden retriever" },
+  nosotrosHero: { src: fotoNosotrosHero, alt: "Equipo de AuraPet sonriendo en una clínica veterinaria junto a un gato y un golden retriever" },
+};
+
 export const FOTOS_HERO_ADOPCION: FotoMosaico[] = [
   { src: fotoAdoptaPerro, alt: "Perro descansando en un sillón" },
   { src: fotoAdoptaPareja, alt: "Gato y perro durmiendo juntos" },
@@ -2581,9 +2600,54 @@ export const TEXTOS_FOTO_PERFIL = {
   quitar: "Quitar",
   subiendo: "Guardando…",
   ajustar: "Ajusta tu foto",
+  error: "No se pudo guardar la foto.",
+} as const;
+
+/** Reglas comunes al elegir una foto (perfil y mascotas): lib/fotos.ts. */
+export const TEXTOS_FOTOS = {
   errorTipo: "Usa una imagen JPG, PNG o WebP",
   errorPeso: `La imagen puede pesar hasta ${MAX_MB_FOTO_ORIGINAL} MB`,
-  error: "No se pudo guardar la foto.",
+  errorHeic: "Las fotos HEIC de iPhone no se pueden abrir aquí. Súbela desde tu celular o guárdala como JPG.",
+} as const;
+
+// =====================================================================
+// Foto de la mascota — migración 60
+// =====================================================================
+export const BUCKET_MASCOTAS = "mascotas";
+export const FORMATO_RECORTE_MASCOTA: FormatoRecorte = FORMATO_RECORTE_LOGO; // círculo 512×512, como la foto de perfil
+export const TEXTOS_FOTO_MASCOTA = {
+  titulo: "Foto",
+  opcional: "Opcional · así la reconocen en sus citas",
+  subir: "Subir foto",
+  agregar: "Agregar foto",
+  cambiar: "Cambiar foto",
+  quitar: "Quitar",
+  guardando: "Guardando…",
+  ajustar: (nombre: string) => (nombre ? `Ajusta la foto de ${nombre}` : "Ajusta la foto de tu mascota"),
+  errorSubir: "No se pudo subir la foto de la mascota.",
+  errorGuardar: "No se pudo guardar la foto de la mascota.",
+} as const;
+
+// "Registrar mascota" (Modal/AgregarMascotaModal)
+export const TEXTOS_REGISTRAR_MASCOTA = {
+  titulo: "Registrar mascota",
+  cerrar: "Cerrar",
+  nombre: "Nombre",
+  especie: "Especie",
+  sexo: "Sexo",
+  macho: "Macho",
+  hembra: "Hembra",
+  raza: "Raza (opcional)",
+  razaPlaceholder: "Ej: Mestizo",
+  nacimiento: "Fecha de nacimiento (opcional)",
+  peso: "Peso en kg (opcional)",
+  pesoPlaceholder: "Ej: 12.5",
+  esterilizado: "Está esterilizado/a",
+  cancelar: "Cancelar",
+  registrar: "Registrar mascota",
+  guardando: "Guardando…",
+  faltanDatos: "Completa nombre, especie y sexo.",
+  error: "No se pudo registrar la mascota.",
 } as const;
 
 // =====================================================================

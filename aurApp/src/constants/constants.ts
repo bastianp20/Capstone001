@@ -661,18 +661,34 @@ export const ICONOS_ESPECIALIDAD: readonly { patron: RegExp; icono: NombreIcono 
 export const BUCKET_AVATARES = 'avatares';
 export const CALIDAD_FOTO_PERFIL = 0.7; // compresión al elegirla (0 a 1)
 
-export const TEXTOS_FOTO_PERFIL = {
-  titulo: 'Foto de perfil',
-  cambiar: 'Cambiar foto de perfil',
+/** Textos comunes de la hoja para elegir una foto (perfil y mascotas): components/ui/HojaFoto. */
+export const TEXTOS_HOJA_FOTO = {
   tomar: 'Tomar foto',
   elegir: 'Elegir de la galería',
   quitar: 'Quitar foto',
-  ayuda: 'Es opcional. Si no subes una, usamos tus iniciales.',
   cancelar: 'Cancelar',
   guardando: 'Guardando foto…',
   sinPermisoCamara: 'Necesitamos permiso para usar la cámara. Puedes darlo en los ajustes del teléfono.',
   sinPermisoGaleria: 'Necesitamos permiso para ver tus fotos. Puedes darlo en los ajustes del teléfono.',
+  fotoIlegible: 'No pudimos leer esa foto. Intenta con otra o tómala de nuevo.',
+} as const;
+
+export const TEXTOS_FOTO_PERFIL = {
+  titulo: 'Foto de perfil',
+  cambiar: 'Cambiar foto de perfil',
+  ayuda: 'Es opcional. Si no subes una, usamos tus iniciales.',
   error: 'No se pudo guardar la foto. Intenta de nuevo.',
+} as const;
+
+// ─── Foto de la mascota (bucket "mascotas", migración 60) ───────────────
+export const BUCKET_MASCOTAS = 'mascotas';
+export const TEXTOS_FOTO_MASCOTA = {
+  titulo: (nombre: string) => (nombre ? `Foto de ${nombre}` : 'Foto de tu mascota'),
+  agregar: 'Agregar foto',
+  cambiar: 'Cambiar foto',
+  ayuda: 'Es opcional. Si no subes una, mostramos una huellita.',
+  errorSubir: 'No se pudo subir la foto de la mascota.',
+  errorGuardar: 'No se pudo guardar la foto de la mascota. Intenta de nuevo.',
 } as const;
 
 // ─── Eliminar la cuenta ─────────────────────────────────────────────────

@@ -74,7 +74,25 @@ export interface Mascota {
   alergias: string | null;
   condicionesCronicas: string | null;
   microchip: string | null;
-  fotoUrl: string | null;
+  fotoUrl: string | null;          // URL pública lista para mostrar (null = sin foto)
+  fotoRuta: string | null;         // ruta en el bucket "mascotas" (para borrarla al cambiarla)
+}
+
+/** De dónde sale la foto: la cámara o la galería del teléfono. */
+export type OrigenFoto = 'camara' | 'galeria';
+
+/** Qué hacer con la foto elegida en la hoja: guardarla (o dejarla lista) y quitarla. */
+export interface OpcionesHojaFoto {
+  guardar: (foto: FotoLocal) => Promise<unknown>;
+  quitar: () => Promise<unknown>;
+  mensajeError: string;
+}
+
+/** Foto recién tomada o elegida en el teléfono, todavía sin subir. */
+export interface FotoLocal {
+  uri: string;     // para la vista previa
+  tipo: string;    // "image/jpeg"
+  base64: string;  // la imagen misma, tal como la entrega el selector (de aquí salen los bytes que se suben)
 }
 
 export interface CitaDueno {
@@ -687,6 +705,7 @@ export interface EncabezadoInicioProps {
   onAgregarMascota: () => void;
   onIrAPerfil: () => void;
   onVerCita: () => void;
+  onCambiarFotoMascota: () => void;
 }
 
 export interface EncabezadoSinMascotasProps {
@@ -702,6 +721,7 @@ export interface OndaEncabezadoProps {
 export interface FotoMascotaProps {
   mascota: Mascota;
   diametro: number;
+  onCambiarFoto: () => void;       // abre la hoja para agregar o cambiar la foto
 }
 
 export interface SelectorMascotasProps {
@@ -1550,6 +1570,28 @@ export interface OpcionHojaProps {
   deshabilitada?: boolean;
 }
 
+/** Hoja genérica para la foto (perfil o mascota): vista previa, tomar, elegir de la galería o quitar. */
+export interface HojaFotoProps {
+  visible: boolean;
+  titulo: string;
+  ayuda: string;
+  vista: ReactNode;                // el avatar con la foto actual
+  conFoto: boolean;                // muestra "Quitar foto"
+  ocupado: boolean;
+  error: string;
+  onTomar: () => void;
+  onElegir: () => void;
+  onQuitar: () => void;
+  onCerrar: () => void;
+}
+
+/** Foto de la mascota dentro del formulario (nueva o editar): se guarda con el botón "Guardar". */
+export interface CampoFotoMascotaProps {
+  nombre: string;
+  fotoUrl: string | null;
+  onCambiar: () => void;
+}
+
 export interface HojaFotoPerfilProps {
   visible: boolean;
   nombre: string;
@@ -1903,10 +1945,7 @@ export interface OpcionMotivoReporte {
 }
 
 // Dar en adopción
-export interface FotoNuevaAdopcion {
-  uri: string;
-  tipo: string;
-}
+export type FotoNuevaAdopcion = FotoLocal;
 export type PasoPublicar = 0 | 1 | 2 | 3;
 
 export interface DatosPublicarAdopcion {

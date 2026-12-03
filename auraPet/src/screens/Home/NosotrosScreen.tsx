@@ -5,7 +5,7 @@ import {
   HeartPulse,
   User,
 } from "lucide-react";
-import { Colors } from "../../constants";
+import { Colors, FOTOS_LANDING } from "../../constants";
 import "../../css/HomePage.css";
 const colors = Colors;
 
@@ -56,7 +56,11 @@ export const Nosotros = () => {
             bienestar animal.
           </p>
         </div>
-        <div className="nosotros-hero-imagen" />
+        <img
+          src={FOTOS_LANDING.nosotrosHero.src}
+          alt={FOTOS_LANDING.nosotrosHero.alt}
+          className="nosotros-hero-imagen"
+        />
       </section>
 
       {/* Misión y visión */}

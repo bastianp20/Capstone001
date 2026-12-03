@@ -1,66 +1,43 @@
-import { useState, type FormEvent } from "react";
 import styles from "../css/modal/CrearProfesionalModal.module.css";
-import type { CrearMascotaModalProps, EspecieMascota } from "../interfaces";
-import { EMOJI_ESPECIE, ESPECIES_MASCOTA } from "../constants";
-import { crearMascota } from "../Api/postInfo";
-
-
+import type { CrearMascotaModalProps } from "../interfaces";
+import { EMOJI_ESPECIE, ESPECIES_MASCOTA, TEXTOS_REGISTRAR_MASCOTA as T } from "../constants";
+import { useFormularioMascota } from "../hooks/useFormularioMascota";
+import { CampoFotoMascota } from "../components/dueno/CampoFotoMascota";
 
 const hoy = new Date().toLocaleDateString("en-CA"); // "2026-10-08" (para no elegir fechas futuras)
 
+// "Registrar mascota": foto (opcional) y datos básicos. La lógica vive en useFormularioMascota.
 export const ModalCrearMascota = ({ duenoId, onClose, onCreada }: CrearMascotaModalProps) => {
-  const [nombre, setNombre] = useState("");
-  const [especie, setEspecie] = useState<EspecieMascota | null>(null);
-  const [sexo, setSexo] = useState<"macho" | "hembra" | null>(null);
-  const [raza, setRaza] = useState("");
-  const [fechaNacimiento, setFechaNacimiento] = useState("");
-  const [pesoKg, setPesoKg] = useState("");
-  const [esterilizado, setEsterilizado] = useState(false);
-
-  const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const enviar = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!nombre.trim() || !especie || !sexo) {
-      setError("Completa nombre, especie y sexo.");
-      return;
-    }
-    setEnviando(true);
-    setError(null);
-    try {
-      await crearMascota(duenoId, { nombre, especie, sexo, raza, fechaNacimiento, pesoKg, esterilizado });
-      onCreada(); // avisa a la pantalla para que recargue la lista y cierre el modal
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo registrar la mascota.");
-    } finally {
-      setEnviando(false);
-    }
-  };
+  const f = useFormularioMascota(duenoId, onCreada);
+  const { nombre, especie, sexo, raza, fechaNacimiento, pesoKg, esterilizado } = f.campos;
 
   return (
     <div className={styles.fondo} onClick={onClose}>
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <div className={styles.header}>
-          <h2>Registrar mascota</h2>
-          <button className={styles.cerrar} onClick={onClose} aria-label="Cerrar">✕</button>
+          <h2>{T.titulo}</h2>
+          <button className={styles.cerrar} onClick={onClose} aria-label={T.cerrar}>✕</button>
         </div>
 
-        <form className={styles.grid} onSubmit={enviar}>
+        <form className={styles.grid} onSubmit={f.enviar}>
+          <div className={styles.completo}>
+            <CampoFotoMascota foto={f.foto} especie={especie} nombre={nombre} />
+          </div>
+
           <label className={`${styles.campo} ${styles.completo}`}>
-            Nombre
-            <input type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+            {T.nombre}
+            <input type="text" value={nombre} onChange={(e) => f.setNombre(e.target.value)} />
           </label>
 
           <div className={`${styles.campo} ${styles.completo}`}>
-            Especie
+            {T.especie}
             <div className={styles.chips}>
               {ESPECIES_MASCOTA.map((esp) => (
                 <button
                   key={esp.valor}
                   type="button"
                   className={especie === esp.valor ? styles.chipActivo : styles.chip}
-                  onClick={() => setEspecie(esp.valor)}
+                  onClick={() => f.setEspecie(esp.valor)}
                 >
                   {EMOJI_ESPECIE[esp.valor]} {esp.texto}
                 </button>
@@ -69,43 +46,43 @@ export const ModalCrearMascota = ({ duenoId, onClose, onCreada }: CrearMascotaMo
           </div>
 
           <div className={`${styles.campo} ${styles.completo}`}>
-            Sexo
+            {T.sexo}
             <div className={styles.chips}>
-              <button type="button" className={sexo === "macho" ? styles.chipActivo : styles.chip} onClick={() => setSexo("macho")}>
-                Macho
+              <button type="button" className={sexo === "macho" ? styles.chipActivo : styles.chip} onClick={() => f.setSexo("macho")}>
+                {T.macho}
               </button>
-              <button type="button" className={sexo === "hembra" ? styles.chipActivo : styles.chip} onClick={() => setSexo("hembra")}>
-                Hembra
+              <button type="button" className={sexo === "hembra" ? styles.chipActivo : styles.chip} onClick={() => f.setSexo("hembra")}>
+                {T.hembra}
               </button>
             </div>
           </div>
 
           <label className={styles.campo}>
-            Raza (opcional)
-            <input type="text" placeholder="Ej: Mestizo" value={raza} onChange={(e) => setRaza(e.target.value)} />
+            {T.raza}
+            <input type="text" placeholder={T.razaPlaceholder} value={raza} onChange={(e) => f.setRaza(e.target.value)} />
           </label>
 
           <label className={styles.campo}>
-            Fecha de nacimiento (opcional)
-            <input type="date" max={hoy} value={fechaNacimiento} onChange={(e) => setFechaNacimiento(e.target.value)} />
+            {T.nacimiento}
+            <input type="date" max={hoy} value={fechaNacimiento} onChange={(e) => f.setFechaNacimiento(e.target.value)} />
           </label>
 
           <label className={styles.campo}>
-            Peso en kg (opcional)
-            <input type="number" min="0.01" step="0.01" placeholder="Ej: 12.5" value={pesoKg} onChange={(e) => setPesoKg(e.target.value)} />
+            {T.peso}
+            <input type="number" min="0.01" step="0.01" placeholder={T.pesoPlaceholder} value={pesoKg} onChange={(e) => f.setPesoKg(e.target.value)} />
           </label>
 
           <label className={styles.check}>
-            <input type="checkbox" checked={esterilizado} onChange={(e) => setEsterilizado(e.target.checked)} />
-            Está esterilizado/a
+            <input type="checkbox" checked={esterilizado} onChange={(e) => f.setEsterilizado(e.target.checked)} />
+            {T.esterilizado}
           </label>
 
-          {error && <p className={`${styles.error} ${styles.completo}`}>{error}</p>}
+          {f.error && <p className={`${styles.error} ${styles.completo}`} role="alert">{f.error}</p>}
 
           <div className={`${styles.acciones} ${styles.completo}`}>
-            <button type="button" className={styles.cancelar} onClick={onClose}>Cancelar</button>
-            <button type="submit" className={styles.enviar} disabled={enviando}>
-              {enviando ? "Guardando…" : "Registrar mascota"}
+            <button type="button" className={styles.cancelar} onClick={onClose}>{T.cancelar}</button>
+            <button type="submit" className={styles.enviar} disabled={f.guardando}>
+              {f.guardando ? T.guardando : T.registrar}
             </button>
           </div>
         </form>

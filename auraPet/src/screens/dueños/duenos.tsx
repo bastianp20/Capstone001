@@ -159,7 +159,7 @@ export const DuenoScreen = () => {
                   <h2 className="dueno-seccion-titulo">Mis mascotas</h2>
                   <a className="dueno-seccion-link" onClick={() => setSeccion("mascotas")}>Ver todas →</a>
                 </div>
-                <GrillaMascotas mascotas={mascotas} onAgregar={() => setModal("mascota")} />
+                <GrillaMascotas mascotas={mascotas} onAgregar={() => setModal("mascota")} onFotoCambiada={recargar} />
               </section>
 
               <div className="dueno-dos-columnas">
@@ -179,7 +179,7 @@ export const DuenoScreen = () => {
                 </div>
                 {accionesRapidas}
               </div>
-              <GrillaMascotas mascotas={mascotas} onAgregar={() => setModal("mascota")} onSolicitarCita={abrirSolicitarCita} />
+              <GrillaMascotas mascotas={mascotas} onAgregar={() => setModal("mascota")} onSolicitarCita={abrirSolicitarCita} onFotoCambiada={recargar} />
             </>
           )}
 

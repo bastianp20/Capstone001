@@ -92,7 +92,8 @@ export interface Mascota {
   fechaNacimiento: string | null;  // "2021-03-15" (columna date); null si no se conoce
   sexo: "macho" | "hembra";
   esterilizado: boolean;
-  fotoUrl: string | null;
+  fotoUrl: string | null;          // URL pública lista para <img> (null = sin foto)
+  fotoRuta: string | null;         // ruta en el bucket "mascotas" (para borrarla al cambiarla)
   pesoKg: number | null;
   alergias: string | null;         // se muestra como advertencia en la tarjeta
 }
@@ -772,12 +773,39 @@ export interface MenuDuenoProps {
 export interface MascotaCardProps {
   mascota: Mascota;
   onSolicitarCita?: (mascotaId: number) => void;
+  onFotoCambiada: () => void;      // recargar la lista después de agregar o cambiar la foto
 }
 
 export interface GrillaMascotasProps {
   mascotas: Mascota[];
   onAgregar: () => void;
   onSolicitarCita?: (mascotaId: number) => void;
+  onFotoCambiada: () => void;
+}
+
+// ---------- Foto de la mascota (migración 60) ----------
+/** Foto de un formulario: elegida y recortada, lista para enviarla con el resto de los datos. */
+export interface FotoElegida {
+  archivo: File | null;          // la foto ya recortada (null = sin foto)
+  vista: string | null;          // URL local para la vista previa
+  porRecortar: string | null;    // abre el recortador con esta imagen
+  error: string | null;
+  elegir: (archivo: File) => void;
+  recortada: (archivo: File) => void;
+  cancelarRecorte: () => void;
+  quitar: () => void;
+}
+
+export interface AvatarMascotaProps {
+  url: string | null;
+  especie: EspecieMascota;
+  className?: string;
+}
+
+export interface CampoFotoMascotaProps {
+  foto: FotoElegida;
+  especie: EspecieMascota | null; // para el emoji mientras no hay foto
+  nombre: string;
 }
 
 export interface ProximasCitasDuenoProps {

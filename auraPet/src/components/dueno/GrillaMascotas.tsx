@@ -5,10 +5,10 @@ import { MascotaCard } from "./MascotaCard";
 const iconos = Iconos;
 
 // Grilla de tarjetas de mascotas + la tarjeta punteada "Agregar mascota" al final.
-export const GrillaMascotas = ({ mascotas, onAgregar, onSolicitarCita }: GrillaMascotasProps) => (
+export const GrillaMascotas = ({ mascotas, onAgregar, onSolicitarCita, onFotoCambiada }: GrillaMascotasProps) => (
   <div className="dueno-mascotas-grid">
     {mascotas.map((m) => (
-      <MascotaCard key={m.id} mascota={m} onSolicitarCita={onSolicitarCita} />
+      <MascotaCard key={m.id} mascota={m} onSolicitarCita={onSolicitarCita} onFotoCambiada={onFotoCambiada} />
     ))}
 
     <div className="dueno-mascota-card-add" onClick={onAgregar} role="button" tabIndex={0}

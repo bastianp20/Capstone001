@@ -1,15 +1,16 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { crearMascota, editarMascota } from '@/Api/postInfo';
+import { cambiarFotoMascota, crearMascota, editarMascota, quitarFotoMascota } from '@/Api/postInfo';
 import { useAuth } from '@/Auth/AuthContext';
-import { DATOS_MASCOTA_VACIOS, TEXTOS_MASCOTA } from '@/constants/constants';
+import { DATOS_MASCOTA_VACIOS, TEXTOS_FOTO_MASCOTA, TEXTOS_MASCOTA } from '@/constants/constants';
 import { useDatosDueno } from '@/context/DatosDuenoContext';
-import type { DatosMascota, Mascota } from '@/interfaces';
+import type { DatosMascota, FotoLocal, Mascota } from '@/interfaces';
 import { formatFechaChilena, parsearFechaChilena } from '@/lib/fechas';
 import { pesoParaEditar } from '@/lib/formatos';
 
 import { useAccion } from './useAccion';
+import { useHojaFoto } from './useHojaFoto';
 
 /** Mascota de la base → valores del formulario. */
 const desdeMascota = (m: Mascota): DatosMascota => ({
@@ -34,7 +35,8 @@ const validar = (d: DatosMascota): Partial<Record<keyof DatosMascota, string>> =
   return errores;
 };
 
-/** Crear (mascotaId null) o editar una mascota. Al guardar recarga los datos y vuelve atrás. */
+/** Crear (mascotaId null) o editar una mascota, con su foto (opcional). Al guardar recarga los datos y vuelve atrás.
+ *  La foto elegida queda lista y se sube junto con el botón "Guardar". */
 export function useFormularioMascota(mascotaId: number | null) {
   const { usuarioActual } = useAuth();
   const { mascotas, recargar } = useDatosDueno();
@@ -43,6 +45,22 @@ export function useFormularioMascota(mascotaId: number | null) {
   const [datos, setDatos] = useState<DatosMascota>(mascota ? desdeMascota(mascota) : DATOS_MASCOTA_VACIOS);
   const [errores, setErrores] = useState<Partial<Record<keyof DatosMascota, string>>>({});
   const { ejecutar, ocupado, error } = useAccion();
+
+  // Foto: la nueva (sin subir todavía) o la marca de que se quitó la que tenía
+  const [fotoNueva, setFotoNueva] = useState<FotoLocal | null>(null);
+  const [fotoQuitada, setFotoQuitada] = useState(false);
+  const hojaFoto = useHojaFoto({
+    guardar: async (foto) => {
+      setFotoNueva(foto);
+      setFotoQuitada(false);
+    },
+    quitar: async () => {
+      setFotoNueva(null);
+      setFotoQuitada(true);
+    },
+    mensajeError: TEXTOS_FOTO_MASCOTA.errorGuardar,
+  });
+  const fotoUrl = fotoNueva?.uri ?? (fotoQuitada ? null : (mascota?.fotoUrl ?? null));
 
   const cambiar = <K extends keyof DatosMascota>(campo: K, valor: DatosMascota[K]) => {
     setDatos((d) => ({ ...d, [campo]: valor }));
@@ -54,8 +72,14 @@ export function useFormularioMascota(mascotaId: number | null) {
     setErrores(nuevosErrores);
     if (Object.keys(nuevosErrores).length > 0 || !usuarioActual) return;
 
+    const duenoId = usuarioActual.id;
+    const editarConFoto = async (m: Mascota) => {
+      await editarMascota(m.id, datos);
+      if (fotoNueva) await cambiarFotoMascota(duenoId, m.id, fotoNueva, m.fotoRuta);
+      else if (fotoQuitada) await quitarFotoMascota(m.id, m.fotoRuta);
+    };
     const ok = await ejecutar(
-      () => (mascota ? editarMascota(mascota.id, datos) : crearMascota(usuarioActual.id, datos)),
+      () => (mascota ? editarConFoto(mascota) : crearMascota(duenoId, datos, fotoNueva)),
       mascota ? TEXTOS_MASCOTA.errorEditar : TEXTOS_MASCOTA.errorCrear,
     );
     if (ok) {
@@ -70,6 +94,7 @@ export function useFormularioMascota(mascotaId: number | null) {
     datos,
     cambiar,
     errores,
+    foto: { url: fotoUrl, hoja: hojaFoto },
     guardar,
     guardando: ocupado,
     error,
